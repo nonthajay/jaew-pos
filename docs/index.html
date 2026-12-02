@@ -84,6 +84,7 @@ nav.tabs .badge{font-family:var(--f-num);font-size:18px;line-height:1}
 .otile[aria-pressed="true"]{border-color:var(--chili);background:var(--chili-soft);color:var(--chili)}
 .otile[aria-pressed="true"] .bx{background:var(--chili);border-color:var(--chili);color:var(--on-chili)}
 .hint{font-size:13px;color:var(--muted);margin:6px 0 0}
+.gate{position:fixed;inset:0;z-index:30;background:var(--bg);overflow-y:auto;padding:calc(48px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 32px max(16px,env(safe-area-inset-left,0px))}
 .syncdot{width:36px;height:36px;min-height:36px;padding:0;border:0;background:transparent;display:grid;place-items:center;border-radius:50%}
 .syncdot::before{content:"";width:14px;height:14px;border-radius:50%;background:var(--muted);opacity:.55}
 .syncdot.on::before{background:var(--herb);opacity:1}
@@ -183,6 +184,17 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px;padding-block:6
   <button data-v="set"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>ตั้งค่า</button>
 </nav>
 
+<div class="gate" id="gate" hidden>
+  <form class="wrap stack" id="gateForm" style="max-width:420px">
+    <h1 style="font-family:var(--f-num);font-weight:500;font-size:28px;margin:0">แจ่วหมู</h1>
+    <p class="muted" style="margin:0">ล็อกอินบัญชีร้านก่อนเริ่มใช้งาน ล็อกอินครั้งเดียว เครื่องนี้จะจำไว้</p>
+    <label class="f">อีเมล<input id="gEmail" type="email" autocomplete="username" required></label>
+    <label class="f">รหัสผ่าน<input id="gPass" type="password" autocomplete="current-password" required></label>
+    <p class="small" id="gErr" style="color:var(--chili);margin:0" aria-live="polite"></p>
+    <button class="primary" type="submit" style="min-height:56px;font-size:17px">ล็อกอิน</button>
+    <p class="small muted" style="margin:0" id="gNet"></p>
+  </form>
+</div>
 <div class="scrim" id="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -257,10 +269,17 @@ function loginSheet(){
     if(error){err.textContent=error.message==='Invalid login credentials'?'อีเมลหรือรหัสผ่านไม่ถูกต้อง':'ล็อกอินไม่สำเร็จ: '+error.message;return}
     closeSheet()})}
 async function onSignedIn(){if(D.sample){D=blankDay();cart=[];saveLocal();render()}await pullSettings();flush()}
+function updateGate(){const g=document.getElementById('gate');const need=!!SB&&!session;g.hidden=!need;
+  if(need){document.getElementById('gNet').textContent=navigator.onLine?'':'ตอนนี้ไม่มีเน็ต ต่อเน็ตก่อนล็อกอินครั้งแรก';closeSheet()}}
 async function initAuth(){if(!SB){renderSync();return}
   try{const {data}=await SB.auth.getSession();session=data.session}catch(e){}
-  SB.auth.onAuthStateChange((ev,s)=>{const was=!!session;session=s;renderSync();if(s&&!was)onSignedIn()});
-  if(session)onSignedIn();renderSync()}
+  SB.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_OUT'||s){const was=!!session;session=s;renderSync();updateGate();if(s&&!was)onSignedIn()}});
+  updateGate();if(session)onSignedIn();renderSync()}
+document.getElementById('gateForm').addEventListener('submit',async e=>{e.preventDefault();const err=document.getElementById('gErr');
+  if(!navigator.onLine){err.textContent='ไม่มีเน็ต ต่อเน็ตแล้วลองใหม่';return}err.textContent='กำลังล็อกอิน…';
+  const {error}=await SB.auth.signInWithPassword({email:document.getElementById('gEmail').value.trim(),password:document.getElementById('gPass').value});
+  if(error){err.textContent=error.message==='Invalid login credentials'?'อีเมลหรือรหัสผ่านไม่ถูกต้อง':'ล็อกอินไม่สำเร็จ: '+error.message;return}
+  err.textContent='';document.getElementById('gPass').value=''});
 window.addEventListener('online',flush);window.addEventListener('offline',renderSync);setInterval(flush,20000);setInterval(pullSettings,60000);
 
 /* ---------- money & grams ---------- */
@@ -500,6 +519,7 @@ sheet.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retu
   else if(d.act==='addPay'){cart.push({opt:cur,qty:cur.qty,g:grams(cur),price:unitPrice(cur)});render();paySheet()}
   else if(d.act==='confirmPay')confirmPay();
   else if(d.act==='confirmClose')doClose();
+  else if(d.act==='doLogout'){closeSheet();SB.auth.signOut().finally(()=>{session=null;renderSync();updateGate()})}
   else if(d.act==='freeAsk')freeSheet();
   else if(d.act==='backOpt')drawOpt();
   else if(d.act==='freeYes'){const line={opt:cur,qty:cur.qty,g:grams(cur),price:0};D.orders.push({id:newId(),q:D.nextQ++,card:null,t:Date.now(),lines:[line],total:0,pay:'free',received:0,status:'served',servedAt:Date.now(),note:d.note,_s:false});save();closeSheet();render()}
@@ -533,7 +553,10 @@ document.getElementById('v-sum').addEventListener('click',e=>{const a=e.target.d
 
 document.getElementById('syncPill').onclick=()=>{if(session)show('set');else loginSheet()};
 document.getElementById('loginBtn').onclick=loginSheet;
-document.getElementById('logoutBtn').onclick=async()=>{await SB.auth.signOut();renderSync()};
+document.getElementById('logoutBtn').onclick=()=>{const n=pendingCount();
+  openSheet(`<div class="stack"><h2 style="font-size:18px">ออกจากระบบ?</h2><p class="muted" style="margin:0">เครื่องนี้จะใช้ขายไม่ได้จนกว่าจะล็อกอินใหม่</p>
+    ${n?`<p class="note" style="margin:0">ยังมีข้อมูลรอส่ง ${n} รายการ ต่อเน็ตให้ส่งครบก่อน (จุดมุมขวาบนเป็นสีเขียว)</p>`:''}
+    <button class="primary" data-act="doLogout" style="min-height:52px">ออกจากระบบ</button><button data-act="close">ยกเลิก</button></div>`,'ออกจากระบบ')};
 load();render();initAuth();
 const keepAwake=()=>{try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}};keepAwake();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){keepAwake();flush();pullSettings()}});
