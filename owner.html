@@ -230,7 +230,7 @@ async function renderCash(){const {rows,T}=DATA.C,el=$('t-cash');
     ${rows.slice().reverse().map(r=>{const d=r.d,po=DATA.R.pos.filter(p=>p.day_id===d.id);return `<div class="card"><div class="row"><h2>${dshort(d.opened_at)}</h2><span class="pill ${d.closed_at?(Math.abs(r.diff)<=20?'ok':'warn'):'ok'}">${d.closed_at?(r.diff===0?'ตรงพอดี':(r.diff>0?'เกิน +':'ขาด ')+baht(r.diff)):'กำลังขาย'}</span></div>
       <table><tr><td>เปิด ${hm(d.opened_at)}${d.closed_at?' · ปิด '+hm(d.closed_at):''}</td><td></td></tr>
       <tr><td>เงินทอนตอนเริ่ม</td><td class="r num">${baht(d.float_baht)}</td></tr><tr><td>+ ขายเงินสด</td><td class="r num">${baht(r.cash)}</td></tr>
-      <tr><td>− จ่ายออก${po.length?' <span class="small muted">('+po.map(p=>esc(p.note)+' '+baht(p.amount)).join(', ')+')</span>':''}</td><td class="r num">${baht(r.paid)}</td></tr>
+      <tr><td>− ค่าใช้จ่าย${po.length?' <span class="small muted">('+po.map(p=>esc(p.note)+' '+baht(p.amount)).join(', ')+')</span>':''}</td><td class="r num">${baht(r.paid)}</td></tr>
       <tr><th>ควรมี</th><th class="r num">${baht(r.expected)}</th></tr>${d.closed_at?`<tr><td>นับได้จริง</td><td class="r num">${baht(d.counted)}</td></tr>`:''}
       ${d.meat_left?`<tr><td class="small muted">หมูเหลือที่กรอก</td><td class="r small muted">${MEATS.filter(([k])=>d.meat_left[k]!=null).map(([k,n])=>n+' '+baht(d.meat_left[k])+'g').join(' · ')||'—'}</td></tr>`:''}
       <tr><td class="small muted">QR</td><td class="r small muted">${baht(r.qr)}</td></tr>${r.voids?`<tr><td class="small bad">ยกเลิกบิล</td><td class="r small bad">${r.voids} บิล</td></tr>`:''}</table></div>`}).join('')}`}
