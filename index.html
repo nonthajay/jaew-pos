@@ -441,8 +441,6 @@ function renderStart(){const box=document.getElementById('startDay'),main=docume
   box.innerHTML=`<div class="card stack"><h2 style="font-size:18px">เริ่มวันขาย</h2>
     <label class="f">เงินทอนในกระเป๋า (บาท ไม่เกิน 2,000)<input id="floatIn" type="number" inputmode="numeric" min="0" max="2000" placeholder="เช่น 500"></label>
     <div class="grid4">${[0,500,1000,2000].map(v=>`<button class="cash" data-act="setFloat" data-v="${v}">${baht(v)}</button>`).join('')}</div>
-    <div class="small muted">เนื้อที่เอามา (กรัม) · ไม่ได้ชั่งก็ข้ามได้</div>
-    <div class="grid3">${MEATS.map(([k,n])=>`<label class="f">${n}<input id="mi-${k}" type="number" inputmode="numeric" placeholder="กรัม"></label>`).join('')}</div>
     <p class="small" id="floatErr" style="color:var(--chili);margin:0" aria-live="polite"></p>
     <button class="primary" data-act="openDay" style="min-height:56px;font-size:18px">เริ่มขาย</button></div>`}
 
@@ -539,8 +537,7 @@ document.getElementById('startDay').addEventListener('click',e=>{const b=e.targe
   if(a==='setFloat'){document.getElementById('floatIn').value=b.dataset.v;document.getElementById('floatErr').textContent=''}
   else if(a==='openDay'){const fi=document.getElementById('floatIn');if(fi.value===''||!(Number(fi.value)>=0)){document.getElementById('floatErr').textContent='ใส่เงินทอนก่อน ถ้าไม่มีให้กด 0';return}
     if(Number(fi.value)>2000){document.getElementById('floatErr').textContent='เงินทอนต้องไม่เกิน 2,000 บาท';return}
-    const mi={};let any=false;MEATS.forEach(([k])=>{const v=gNum('mi-'+k);mi[k]=v||0;if(v!=null)any=true});
-    if(pendingOf(D))ARCH.push(D);D=blankDay();D.open=true;D.float=Math.round(Number(fi.value));D.openedAt=Date.now();D.meatIn=any?mi:null;cart=[];save();render()}
+    if(pendingOf(D))ARCH.push(D);D=blankDay();D.open=true;D.float=Math.round(Number(fi.value));D.openedAt=Date.now();D.meatIn=null;cart=[];save();render()}
   else if(a==='newDay'){if(pendingOf(D))ARCH.push(D);D=blankDay();save();render()}});
 document.getElementById('v-sum').addEventListener('click',e=>{const a=e.target.dataset.act;if(!a)return;
   if(a==='openDay'){}
