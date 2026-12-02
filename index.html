@@ -75,6 +75,9 @@ nav.tabs .badge{font-family:var(--f-num);font-size:18px;line-height:1}
 .otile[aria-pressed="true"]{border-color:var(--chili);background:var(--chili-soft);color:var(--chili)}
 .otile[aria-pressed="true"] .bx{background:var(--chili);border-color:var(--chili);color:var(--on-chili)}
 .hint{font-size:13px;color:var(--muted);margin:6px 0 0}
+.syncdot{width:36px;height:36px;min-height:36px;padding:0;border:0;background:transparent;display:grid;place-items:center;border-radius:50%}
+.syncdot::before{content:"";width:14px;height:14px;border-radius:50%;background:var(--muted);opacity:.55}
+.syncdot.on::before{background:var(--herb);opacity:1}
 .addbox{background:var(--chip);border-radius:12px;padding:6px 4px;text-align:center}
 .step.sm{justify-content:center;gap:2px}
 .step.sm button{min-width:38px;min-height:40px;padding:0;background:var(--surface)}
@@ -119,7 +122,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px;padding-block:6
 <div class="wrap">
   <header>
     <h1>แจ่วฮ้อน POS</h1>
-    <div class="row"><button class="pill warn" id="syncPill" style="border:0;min-height:0;padding:3px 10px">ยังไม่ล็อกอิน</button><span class="pill" id="dayPill">ยังไม่เปิดร้าน</span></div>
+    <div class="row" style="flex-wrap:nowrap"><span class="pill" id="dayPill">ปิดร้าน</span><button class="syncdot" id="syncPill" aria-label="สถานะการส่งข้อมูล"></button></div>
   </header>
 
   <!-- ขาย -->
@@ -272,8 +275,8 @@ async function pushSettings(){if(!SB||!session)return;try{await SB.from('setting
 function renderSync(){const p=document.getElementById('syncPill');if(!p)return;const n=pendingCount();
   let t,c;if(!SB){t='ไม่ได้เชื่อมระบบ';c='pill'}else if(!session){t='ยังไม่ล็อกอิน';c='pill warn'}else if(!navigator.onLine){t=n?'ออฟไลน์ · รอส่ง '+n:'ออฟไลน์';c='pill warn'}
   else if(syncing){t='กำลังส่ง…';c='pill'}else if(syncErr){t='ส่งไม่สำเร็จ · รอส่ง '+n;c='pill warn'}else if(n){t='รอส่ง '+n;c='pill warn'}else{t='ส่งข้อมูลแล้ว';c='pill ok'}
-  p.textContent=t;p.className=c;
-  const info=document.getElementById('acctInfo');if(info)info.textContent=session?'ล็อกอินเป็น '+session.user.email+(syncErr?' · ล่าสุดส่งไม่สำเร็จ: '+syncErr:''):'ยังไม่ได้ล็อกอิน ข้อมูลเก็บไว้ในเครื่องนี้อย่างเดียว';
+  p.className='syncdot'+(c==='pill ok'?' on':'');p.setAttribute('aria-label','สถานะ: '+t);p.title=t;
+  const info=document.getElementById('acctInfo');if(info)info.textContent=session?'ล็อกอินเป็น '+session.user.email+' · '+t+(syncErr?' ('+syncErr+')':''):'ยังไม่ได้ล็อกอิน ข้อมูลเก็บไว้ในเครื่องนี้อย่างเดียว';
   const lb=document.getElementById('loginBtn'),lo=document.getElementById('logoutBtn');if(lb){lb.hidden=!!session;lo.hidden=!session}}
 function loginSheet(){
   if(!SB){openSheet('<div class="stack"><h2>ยังเชื่อมระบบไม่ได้</h2><p class="muted">หน้านี้เปิดแบบทดลอง ยังไม่ได้ต่อกับฐานข้อมูลร้าน</p><button data-act="close">ปิด</button></div>','ล็อกอิน');return}
@@ -331,7 +334,7 @@ function show(v){view=v;['sell','sum','set'].forEach(k=>document.getElementById(
 function render(){renderSync();
   document.getElementById('menuPrice').textContent=S.price;
   const pill=document.getElementById('dayPill');
-  if(D.closed){pill.textContent='ปิดร้านแล้ว';pill.className='pill'}else if(D.open){pill.textContent='เปิดร้าน · ขายได้แม้ไม่มีเน็ต';pill.className='pill ok'}else{pill.textContent='ยังไม่เปิดร้าน';pill.className='pill'}
+  if(D.open&&!D.closed){pill.textContent='เปิดร้าน';pill.className='pill ok'}else{pill.textContent='ปิดร้าน';pill.className='pill'}
   renderCart();
   if(view==='sum'){renderSum();renderQueue()}if(view==='set')fillSet();
 }
