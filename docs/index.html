@@ -162,12 +162,6 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px;padding-block:6
       <div class="row"><button id="loginBtn">ล็อกอิน</button><button id="logoutBtn" hidden>ออกจากระบบ</button></div>
     </div>
     <div class="card stack">
-      <h2>รับเงิน QR พร้อมเพย์</h2>
-      <label class="f">เบอร์โทรหรือเลขบัตรประชาชนที่ผูกพร้อมเพย์ของร้าน
-        <input id="sPP" type="tel" inputmode="numeric" placeholder="0812345678"></label>
-      <p class="small muted">ยังไม่ใส่ก็ได้ หน้ารับเงินจะแสดง QR ตัวอย่างที่สแกนจ่ายไม่ได้</p>
-    </div>
-    <div class="card stack">
       <h2>บัตรคิว</h2>
       <label class="f">จำนวนบัตรคิวที่มี (ระบบจะหยิบเบอร์ที่ว่างเล็กสุดให้ วนใช้ใหม่เมื่อลูกค้าคืนบัตร)<input id="sCards" type="number" inputmode="numeric"></label>
     </div>
@@ -228,7 +222,6 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px;padding-block:6
 
 <div class="scrim" id="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="supabase-config.js"></script>
 <script>
@@ -401,13 +394,11 @@ function drawPay(){const tot=cartTotal();let body='';
     <div class="grid4">${[1,2,5,10,20,50,100].map(v=>`<button class="cash" data-plus="${v}">+${v}</button>`).join('')}<button class="clear" data-act="clearRecv">ล้าง</button></div>
     <p class="small" id="payErr" style="color:var(--chili);margin:0" aria-live="polite"></p>
     <button class="primary" data-act="confirmPay" style="min-height:56px;font-size:17px">รับเงินสดแล้ว ออกคิว</button>`}
-  else{const pl=ppPayload(S.pp,tot);
-    body=pl?`<div class="qrbox">${qrSvg(pl)}</div><p class="small muted" style="text-align:center;margin:0">พร้อมเพย์ ${maskPP(S.pp)} · ยอด ${baht(tot)} บาท ขึ้นในแอปลูกค้าเอง</p>
-      <p class="note">ดูสลิปหรือแจ้งเตือนเงินเข้าก่อน แล้วค่อยกดปุ่มด้านล่าง</p>`
-      :`<div class="qrbox" style="opacity:.35">${qrSvg('ตัวอย่างเท่านั้น สแกนจ่ายไม่ได้')}</div><p class="note">ยังไม่ได้ใส่เบอร์พร้อมเพย์ของร้าน QR นี้เป็นตัวอย่าง สแกนจ่ายไม่ได้ ใส่ได้ที่แท็บตั้งค่า</p>`;
-    body+=`<button class="primary" data-act="confirmPay" style="min-height:52px;font-size:17px">ได้รับเงินแล้ว ออกคิว</button>`}
+  else{body=`<div class="paysum" style="grid-template-columns:1fr;text-align:center"><span class="small muted">ให้ลูกค้าสแกน QR หน้าร้าน แล้วโอน</span><span class="num" style="font-size:44px">${baht(tot)} บาท</span></div>
+      <p class="note" style="margin:0">ดูสลิปหรือแจ้งเตือนเงินเข้าให้ยอดตรงก่อน แล้วค่อยกดปุ่มด้านล่าง</p>
+      <button class="primary" data-act="confirmPay" style="min-height:56px;font-size:17px">ได้รับเงินแล้ว ออกคิว</button>`}
   openSheet(`<div class="stack" style="gap:10px"><div class="row between"><div class="row" style="gap:10px"><h2 style="font-size:18px">รับเงิน</h2><span class="num" style="font-size:26px">${baht(tot)} บาท</span></div><button class="x" data-act="close">แก้บิล</button></div>
-    <div class="seg"><button aria-pressed="${payMode==='cash'}" data-mode="cash">เงินสด</button><button aria-pressed="${payMode==='qr'}" data-mode="qr">QR พร้อมเพย์</button></div>
+    <div class="seg"><button aria-pressed="${payMode==='cash'}" data-mode="cash">เงินสด</button><button aria-pressed="${payMode==='qr'}" data-mode="qr">สแกน QR</button></div>
     ${body}</div>`,'รับเงิน');
 }
 const maskPP=p=>{const t=String(p).replace(/\D/g,'');return t.length>4?'xxx-'+t.slice(-4):t}
@@ -500,12 +491,11 @@ function meatHtml(){if(!D.meatIn||!D.meatLeft)return '';const g=stats().g;
   <p class="small muted" style="margin:0">ต่างเป็นบวก = ใช้เนื้อมากกว่าที่ขายได้ (ตักเกิน ของเสีย หรือหาย)</p>`}
 
 /* ---------- settings ---------- */
-const SF={sPP:['pp'],sPrice:['price'],sExtra:['extra'],sAddon:['addon'],gNeck:['grams','neck'],gBelly:['grams','belly'],gLiver:['grams','liver'],
+const SF={sPrice:['price'],sExtra:['extra'],sAddon:['addon'],gNeck:['grams','neck'],gBelly:['grams','belly'],gLiver:['grams','liver'],
   aNeck:['addG','neck'],aBelly:['addG','belly'],aLiver:['addG','liver'],pNeck:['kg','neck'],pBelly:['kg','belly'],pLiver:['kg','liver'],sOther:['other'],sCards:['cards']};
 function fillSet(){Object.entries(SF).forEach(([id,p])=>{const el=document.getElementById(id);if(document.activeElement!==el)el.value=p.length>1?S[p[0]][p[1]]:S[p[0]]})}
-function saveSet(){const msg=document.getElementById('saveMsg');const pp=document.getElementById('sPP').value.replace(/\D/g,'');
-  if(pp&&!ppPayload(pp,1)){msg.style.color='var(--chili)';msg.textContent='เลขพร้อมเพย์ต้องเป็นเบอร์มือถือ 10 หลัก หรือเลขบัตร 13 หลัก';return}
-  Object.entries(SF).forEach(([id,p])=>{const v=document.getElementById(id).value;if(id==='sPP'){S.pp=pp;return}const n=Math.max(id==='sCards'?1:0,Number(v)||0);if(p.length>1)S[p[0]][p[1]]=n;else S[p[0]]=n});
+function saveSet(){const msg=document.getElementById('saveMsg');
+  Object.entries(SF).forEach(([id,p])=>{const v=document.getElementById(id).value;const n=Math.max(id==='sCards'?1:0,Number(v)||0);if(p.length>1)S[p[0]][p[1]]=n;else S[p[0]]=n});
   save();pushSettings();render();msg.style.color='var(--herb)';msg.textContent='บันทึกแล้ว'}
 
 /* ---------- events ---------- */
