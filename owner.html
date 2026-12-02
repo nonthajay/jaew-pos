@@ -29,6 +29,8 @@ button{border:1px solid var(--line);background:var(--surface);border-radius:10px
 .primary{background:var(--chili);border-color:var(--chili);color:var(--on-chili);font-weight:600}
 .tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:6px;background:var(--warn-soft);color:var(--warn);margin-right:4px}
 .good{color:var(--herb)}.bad{color:var(--chili)}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+summary{cursor:pointer;font-weight:600;font-size:15px}
 label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
 [hidden]{display:none!important}
 </style></head>
@@ -56,6 +58,22 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute
       <div class="card"><h2>เนื้อที่ควรใช้ และกำไรประมาณการ</h2><table id="meatTbl"></table></div>
       <div class="card"><div style="display:flex;justify-content:space-between"><h2>บิลล่าสุด</h2><span class="small muted" id="waitTxt"></span></div><div id="bills"></div></div>
       <div class="card"><h2>ย้อนหลัง 14 วันขาย</h2><table id="hist"></table></div>
+      <details class="card" id="setCard"><summary>ตั้งค่าร้าน (ราคา กรัม ต้นทุน)</summary>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
+          <div class="small muted">ราคา (บาท)</div>
+          <div class="g3"><label>ชามปกติ<input id="s_price" type="number" inputmode="numeric"></label><label>พิเศษ +<input id="s_extra" type="number" inputmode="numeric"></label><label>เพิ่มเนื้อ +<input id="s_addon" type="number" inputmode="numeric"></label></div>
+          <div class="small muted">กรัมต่อชามปกติ</div>
+          <div class="g3"><label>สันคอ<input id="s_g_neck" type="number" inputmode="numeric"></label><label>สามชั้น<input id="s_g_belly" type="number" inputmode="numeric"></label><label>ตับ<input id="s_g_liver" type="number" inputmode="numeric"></label></div>
+          <div class="small muted">กรัมเมื่อกดเพิ่มเนื้อ 1 ครั้ง</div>
+          <div class="g3"><label>สันคอ<input id="s_a_neck" type="number" inputmode="numeric"></label><label>สามชั้น<input id="s_a_belly" type="number" inputmode="numeric"></label><label>ตับ<input id="s_a_liver" type="number" inputmode="numeric"></label></div>
+          <div class="small muted">ราคาเนื้อ (บาท/กก.)</div>
+          <div class="g3"><label>สันคอ<input id="s_k_neck" type="number" inputmode="numeric"></label><label>สามชั้น<input id="s_k_belly" type="number" inputmode="numeric"></label><label>ตับ<input id="s_k_liver" type="number" inputmode="numeric"></label></div>
+          <div class="g3"><label style="grid-column:span 2">ต้นทุนอื่นต่อชาม (บาท)<input id="s_other" type="number" inputmode="numeric"></label><label>บัตรคิว (ใบ)<input id="s_cards" type="number" inputmode="numeric"></label></div>
+          <button class="primary" id="saveSet">บันทึกการตั้งค่า</button>
+          <p class="small" id="setMsg" style="margin:0" aria-live="polite"></p>
+          <p class="small muted" style="margin:0">เครื่องร้านจะได้ค่าใหม่ภายใน 1 นาทีเมื่อมีเน็ต บิลที่ขายไปแล้วยังใช้ราคาเดิม</p>
+        </div>
+      </details>
       <button id="out">ออกจากระบบ</button>
     </div>
   </div>
@@ -82,7 +100,7 @@ const payLabel=o=>o.pay==='cash'?'เงินสด':o.pay==='qr'?'QR':'ฟร�
 async function load(){
   const [{data:set},{data:days,error}]=await Promise.all([SB.from('settings').select('data').eq('id',1).maybeSingle(),SB.from('days').select('*').order('opened_at',{ascending:false}).limit(14)]);
   if(error){$('live').textContent='โหลดไม่สำเร็จ';$('live').className='pill warn';return}
-  if(set&&set.data)S=Object.assign(S,set.data);
+  if(set&&set.data)S=Object.assign(S,set.data);fillSettings();
   if(!days||!days.length){$('dayTitle').textContent='ยังไม่มีข้อมูลการขาย';$('daySub').textContent='เปิดร้านในแอปขายแล้ว ยอดจะขึ้นที่นี่';return}
   const ids=days.map(d=>d.id);
   const [{data:orders},{data:pos}]=await Promise.all([SB.from('orders').select('*').in('day_id',ids).order('created_at',{ascending:false}),SB.from('paid_outs').select('*').eq('day_id',days[0].id)]);
@@ -103,6 +121,21 @@ async function load(){
     return `<tr><td>${dt(x.opened_at)}</td><td class="r num">${bowlsOf(xs)}</td><td class="r num">${baht(rev)}</td><td class="r num ${x.closed_at?(Math.abs(x.diff)<=20?'good':'bad'):''}">${x.closed_at?(x.diff>0?'+':'')+baht(x.diff):'—'}</td></tr>`}).join('');
   $('live').textContent='อัปเดตสด · '+hm(Date.now());$('live').className='pill ok';
 }
+
+const SETF={s_price:['price'],s_extra:['extra'],s_addon:['addon'],s_g_neck:['grams','neck'],s_g_belly:['grams','belly'],s_g_liver:['grams','liver'],
+  s_a_neck:['addG','neck'],s_a_belly:['addG','belly'],s_a_liver:['addG','liver'],s_k_neck:['kg','neck'],s_k_belly:['kg','belly'],s_k_liver:['kg','liver'],s_other:['other'],s_cards:['cards']};
+let setFilled=false;
+function fillSettings(){if(setFilled)return;Object.entries(SETF).forEach(([id,p])=>{const v=p.length>1?(S[p[0]]||{})[p[1]]:S[p[0]];if(v!=null)$(id).value=v});setFilled=true}
+$('saveSet').onclick=async()=>{const msg=$('setMsg');const next=JSON.parse(JSON.stringify(S));let bad='';
+  Object.entries(SETF).forEach(([id,p])=>{const raw=$(id).value;const n=Number(raw);if(raw===''||!(n>=0)){bad=bad||$(id).parentElement.firstChild.textContent.trim();return}
+    if(p.length>1){next[p[0]]=next[p[0]]||{};next[p[0]][p[1]]=n}else next[p[0]]=n});
+  if(bad){msg.className='small bad';msg.textContent='กรอกให้ครบเป็นตัวเลข (ช่อง '+bad+')';return}
+  if(next.cards<1){msg.className='small bad';msg.textContent='บัตรคิวต้องมีอย่างน้อย 1 ใบ';return}
+  msg.className='small muted';msg.textContent='กำลังบันทึก…';
+  const {data:cur}=await SB.from('settings').select('data').eq('id',1).maybeSingle();
+  const {error}=await SB.from('settings').upsert({id:1,data:Object.assign({},(cur&&cur.data)||{},next)});
+  if(error){msg.className='small bad';msg.textContent='บันทึกไม่สำเร็จ: '+error.message;return}
+  S=next;msg.className='small good';msg.textContent='บันทึกแล้ว';load()};
 function reload(){clearTimeout(timer);timer=setTimeout(load,400)}
 function subscribe(){if(channel)return;channel=SB.channel('owner-live');['orders','days','paid_outs'].forEach(t=>channel.on('postgres_changes',{event:'*',schema:'public',table:t},reload));
   channel.subscribe(st=>{if(st!=='SUBSCRIBED'){$('live').textContent='เชื่อมต่อสดไม่ได้ ดึงข้อมูลทุก 30 วินาที';$('live').className='pill warn'}})}

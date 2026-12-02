@@ -163,47 +163,10 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px;padding-block:6
     </div>
     <div class="card stack">
       <h2>บัตรคิว</h2>
-      <label class="f">จำนวนบัตรคิวที่มี (ระบบจะหยิบเบอร์ที่ว่างเล็กสุดให้ วนใช้ใหม่เมื่อลูกค้าคืนบัตร)<input id="sCards" type="number" inputmode="numeric"></label>
+      <label class="f">จำนวนบัตรคิวที่มี (ราคาและต้นทุน เจ้าของตั้งในหน้าเจ้าของ)<input id="sCards" type="number" inputmode="numeric"></label>
     </div>
-    <div class="card stack">
-      <h2>ราคา</h2>
-      <div class="grid3">
-        <label class="f">ชามปกติ<input id="sPrice" type="number" inputmode="numeric"></label>
-        <label class="f">พิเศษ +<input id="sExtra" type="number" inputmode="numeric"></label>
-        <label class="f">เพิ่มเนื้อ +<input id="sAddon" type="number" inputmode="numeric"></label>
-      </div>
-    </div>
-    <div class="card stack">
-      <h2>กรัมต่อชามปกติ</h2>
-      <div class="grid3">
-        <label class="f">สันคอ<input id="gNeck" type="number" inputmode="numeric"></label>
-        <label class="f">สามชั้น<input id="gBelly" type="number" inputmode="numeric"></label>
-        <label class="f">ตับ<input id="gLiver" type="number" inputmode="numeric"></label>
-      </div>
-      <h2>กรัมเมื่อกดเพิ่มเนื้อ 1 ครั้ง</h2>
-      <div class="grid3">
-        <label class="f">สันคอ<input id="aNeck" type="number" inputmode="numeric"></label>
-        <label class="f">สามชั้น<input id="aBelly" type="number" inputmode="numeric"></label>
-        <label class="f">ตับ<input id="aLiver" type="number" inputmode="numeric"></label>
-      </div>
-    </div>
-    <div class="card stack">
-      <h2>ต้นทุน</h2>
-      <div class="grid3">
-        <label class="f">สันคอ บาท/กก.<input id="pNeck" type="number" inputmode="numeric"></label>
-        <label class="f">สามชั้น บาท/กก.<input id="pBelly" type="number" inputmode="numeric"></label>
-        <label class="f">ตับ บาท/กก.<input id="pLiver" type="number" inputmode="numeric"></label>
-      </div>
-      <label class="f">ต้นทุนอื่นต่อชาม (ชาม ฝา ผัก ซุป ฯลฯ) — ตอนนี้เป็นค่าสมมติ<input id="sOther" type="number" inputmode="numeric"></label>
-    </div>
-    <div class="row"><button class="primary" id="saveSet" style="flex:1">บันทึกการตั้งค่า</button></div>
+    <div class="row"><button class="primary" id="saveSet" style="flex:1">บันทึกจำนวนบัตรคิว</button></div>
     <p class="small muted" id="saveMsg" aria-live="polite"></p>
-    <div class="card stack">
-      <h2>ข้อมูลทดลอง</h2>
-      <p class="small muted">ล้างบิลและคิวทั้งหมดในเครื่องนี้ แล้วเริ่มวันใหม่ การตั้งค่าด้านบนยังอยู่</p>
-      <button id="resetBtn">ล้างข้อมูลทดลอง</button>
-      <div id="resetConfirm" class="row" hidden><span class="small">แน่ใจไหม? ลบแล้วกู้คืนไม่ได้</span><button class="primary x" id="resetYes">ลบเลย</button><button class="x" id="resetNo">ไม่ลบ</button></div>
-    </div>
   </section>
 </div>
 
@@ -273,7 +236,7 @@ async function flush(){
   catch(e){syncErr=(e&&e.message)||'ส่งข้อมูลไม่สำเร็จ'}
   syncing=false;saveLocal();renderSync()}
 async function pullSettings(){if(!SB||!session)return;try{const {data}=await SB.from('settings').select('data').eq('id',1).maybeSingle();if(data&&data.data){S=Object.assign(S,data.data);saveLocal();render()}}catch(e){}}
-async function pushSettings(){if(!SB||!session)return;try{await SB.from('settings').upsert({id:1,data:S})}catch(e){}}
+async function pushSettings(){if(!SB||!session)return;try{const {data}=await SB.from('settings').select('data').eq('id',1).maybeSingle();await SB.from('settings').upsert({id:1,data:Object.assign({},(data&&data.data)||S,{cards:S.cards})})}catch(e){}}
 function renderSync(){const p=document.getElementById('syncPill');if(!p)return;const n=pendingCount();
   let t,c;if(!SB){t='ไม่ได้เชื่อมระบบ';c='pill'}else if(!session){t='ยังไม่ล็อกอิน';c='pill warn'}else if(!navigator.onLine){t=n?'ออฟไลน์ · รอส่ง '+n:'ออฟไลน์';c='pill warn'}
   else if(syncing){t='กำลังส่ง…';c='pill'}else if(syncErr){t='ส่งไม่สำเร็จ · รอส่ง '+n;c='pill warn'}else if(n){t='รอส่ง '+n;c='pill warn'}else{t='ส่งข้อมูลแล้ว';c='pill ok'}
@@ -296,7 +259,7 @@ async function initAuth(){if(!SB){renderSync();return}
   try{const {data}=await SB.auth.getSession();session=data.session}catch(e){}
   SB.auth.onAuthStateChange((ev,s)=>{const was=!!session;session=s;renderSync();if(s&&!was)onSignedIn()});
   if(session)onSignedIn();renderSync()}
-window.addEventListener('online',flush);window.addEventListener('offline',renderSync);setInterval(flush,20000);
+window.addEventListener('online',flush);window.addEventListener('offline',renderSync);setInterval(flush,20000);setInterval(pullSettings,60000);
 
 /* ---------- money & grams ---------- */
 const baht=n=>Math.round(n).toLocaleString('th-TH');
@@ -491,8 +454,7 @@ function meatHtml(){if(!D.meatIn||!D.meatLeft)return '';const g=stats().g;
   <p class="small muted" style="margin:0">ต่างเป็นบวก = ใช้เนื้อมากกว่าที่ขายได้ (ตักเกิน ของเสีย หรือหาย)</p>`}
 
 /* ---------- settings ---------- */
-const SF={sPrice:['price'],sExtra:['extra'],sAddon:['addon'],gNeck:['grams','neck'],gBelly:['grams','belly'],gLiver:['grams','liver'],
-  aNeck:['addG','neck'],aBelly:['addG','belly'],aLiver:['addG','liver'],pNeck:['kg','neck'],pBelly:['kg','belly'],pLiver:['kg','liver'],sOther:['other'],sCards:['cards']};
+const SF={sCards:['cards']};
 function fillSet(){Object.entries(SF).forEach(([id,p])=>{const el=document.getElementById(id);if(document.activeElement!==el)el.value=p.length>1?S[p[0]][p[1]]:S[p[0]]})}
 function saveSet(){const msg=document.getElementById('saveMsg');
   Object.entries(SF).forEach(([id,p])=>{const v=document.getElementById(id).value;const n=Math.max(id==='sCards'?1:0,Number(v)||0);if(p.length>1)S[p[0]][p[1]]=n;else S[p[0]]=n});
@@ -503,9 +465,6 @@ document.getElementById('menuJaew').onclick=optSheet;
 document.getElementById('payBtn').onclick=paySheet;
 document.getElementById('clearCart').onclick=()=>{cart=[];render()};
 document.getElementById('saveSet').onclick=saveSet;
-document.getElementById('resetBtn').onclick=()=>{document.getElementById('resetConfirm').hidden=false};
-document.getElementById('resetNo').onclick=()=>{document.getElementById('resetConfirm').hidden=true};
-document.getElementById('resetYes').onclick=()=>{if(pendingOf(D))ARCH.push(D);D=blankDay();cart=[];save();document.getElementById('resetConfirm').hidden=true;show('sum')};
 document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 document.getElementById('cartList').addEventListener('click',e=>{const i=e.target.dataset.rm;if(i!=null){cart.splice(+i,1);render()}});
 sheet.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
