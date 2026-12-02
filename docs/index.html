@@ -454,7 +454,7 @@ function renderSum(){const el=document.getElementById('sumBody');document.getEle
       <div class="small muted">หมู (กิโลกรัม)</div>
       <div class="grid3">${MEATS.map(([k,n])=>`<label class="f">${n}<input id="tr-${k}" type="number" inputmode="decimal" step="0.1" placeholder="กก."></label>`).join('')}</div>
       <p class="small" id="trErr" style="color:var(--chili);margin:0"></p><button data-act="addTR">บันทึกรับของ</button></div></details>`}</div>
-  <div class="card stack"><h2>ปิดร้าน</h2>${D.closed?closedHtml():`<p class="small muted" style="margin:0">นับเงินสดในกระเป๋าทั้งหมด รวมเงินทอน</p>
+  <div class="card stack"><h2>ปิดร้าน</h2>${D.closed?closedHtml():`
     ${waiting().length?`<p class="note" style="margin:0">ยังมี ${waiting().length} คิวที่ยังไม่ได้กดส่งแล้ว</p>`:''}
     <label class="f">นับได้ (บาท)<input id="countIn" type="number" inputmode="numeric"></label>
     <div class="small muted">หมูเหลือ (กรัม) · ไม่ได้ชั่งก็เว้นไว้ได้</div>
