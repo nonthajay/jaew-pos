@@ -520,15 +520,11 @@ function renderSum0(){const el=document.getElementById('sumBody');document.getEl
   const s=stats();
   el.innerHTML=`<div class="grid2">
     <div class="metric"><span class="small muted">ขายแล้ว</span><span class="num">${s.bowls} ชาม</span>${s.free?`<span class="small muted">+ ฟรี ${s.free} ชาม</span>`:''}</div>
-    <div class="metric"><span class="small muted">ยอดขาย</span><span class="num">${baht(s.cash+s.qr)}</span></div>
-    <div class="metric"><span class="small muted">เงินสด</span><span class="num">${baht(s.cash)}</span></div>
-    <div class="metric"><span class="small muted">QR</span><span class="num">${baht(s.qr)}</span></div></div>
+    <div class="metric"><span class="small muted">บิล</span><span class="num">${D.orders.filter(o=>o.status!=='void'&&o.pay!=='free').length} บิล</span></div></div>
   <div class="card stack"><div class="row between"><h2>รับของเข้า</h2>${D.closed?'':'<button class="x" data-act="recvSheet">+ รับของ</button>'}</div>
     ${(D.transfers||[]).length?`<div class="small muted">${D.transfers.map(x=>hhmm(x.t)+' หมู'+NAME[x.cut]+' '+kgText(x.grams)+' กก.').join('<br>')}</div>`:'<p class="small muted" style="margin:0">วันนี้ไม่ได้รับของ</p>'}</div>
-  <div class="card stack"><h2>เงินสดในกระเป๋า</h2>
-    <table><tr><td>เงินทอนตอนเริ่ม</td><td class="r num">${baht(D.float)}</td></tr><tr><td>+ ขายเงินสด</td><td class="r num">${baht(s.cash)}</td></tr>
-    <tr><td>− ค่าใช้จ่าย</td><td class="r num">${baht(s.paid)}</td></tr><tr><th>= ควรมี</th><th class="r num" style="font-size:20px">${baht(s.expected)}</th></tr></table>
-    ${D.paidOuts.length?`<div class="small muted">${D.paidOuts.map(p=>hhmm(p.t)+' '+p.note+' '+baht(p.amt)+' บาท').join('<br>')}</div>`:''}
+  <div class="card stack"><div class="row between"><h2>ค่าใช้จ่ายวันนี้</h2><span class="num">${baht(s.paid)} บาท</span></div>
+    ${D.paidOuts.length?`<div class="small muted">${D.paidOuts.map(p=>hhmm(p.t)+' '+p.note+' '+baht(p.amt)+' บาท').join('<br>')}</div>`:'<p class="small muted" style="margin:0">ยังไม่มีค่าใช้จ่าย</p>'}
     ${D.closed?'':`<details><summary>+ บันทึกค่าใช้จ่าย (เช่น ค่าน้ำแข็ง ค่าถุง)</summary><div class="stack" style="margin-top:6px"><div id="poRows" class="stack" style="gap:6px">${poRowHtml()}</div><button class="x ghost" data-act="addPORow" style="align-self:flex-start">+ เพิ่มอีกรายการ</button><p class="small" id="poErr" style="color:var(--chili);margin:0"></p><button data-act="addPO">บันทึกค่าใช้จ่าย</button></div></details>`}</div>
   <div class="card stack"><h2>ปิดร้าน</h2>${D.closed?closedHtml():`
     ${waiting().length?`<p class="note" style="margin:0">ยังมี ${waiting().length} คิวที่ยังไม่ได้กดส่งแล้ว</p>`:''}
@@ -551,13 +547,13 @@ function meatHtml(){if(!D.meatIn||!D.meatLeft)return '';const g=stats().g;
 const poRowHtml=()=>`<div class="grid2 porow"><label class="f">รายการ<input class="poNote" type="text" placeholder="ค่าน้ำแข็ง"></label><label class="f">จำนวนเงิน (บาท)<input class="poAmt" type="number" inputmode="numeric"></label></div>`;
 /* ---------- ปิดร้าน ---------- */
 let pendingClose=null;
-function closeConfirmSheet(){const s=stats(),c=pendingClose.counted,d=c-s.expected;
+function closeConfirmSheet(){const c=pendingClose.counted;
   openSheet(`<div class="stack"><h2 style="font-size:18px">ปิดร้านเลยไหม?</h2>
     <p class="small muted" style="margin:0">ปิดแล้วขายต่อในวันนี้ไม่ได้</p>
-    <table><tr><td>นับได้</td><td class="r num">${baht(c)}</td></tr><tr><td>ควรมี</td><td class="r num">${baht(s.expected)}</td></tr>
-    <tr><th>${d===0?'ตรงพอดี':d>0?'เงินเกิน':'เงินขาด'}</th><th class="r num ${Math.abs(d)<=20?'diff-ok':'diff-bad'}">${d>0?'+':''}${baht(d)}</th></tr>
+    <table><tr><th>เงินสดที่นับได้</th><th class="r num" style="font-size:20px">${baht(c)} บาท</th></tr>
     ${pendingClose.meatLeft?`<tr><td>หมูเหลือ</td><td class="r small">${MEATS.filter(([k])=>pendingClose.meatLeft[k]!=null).map(([k,n])=>n+' '+baht(pendingClose.meatLeft[k])+'g').join(' · ')}</td></tr>`:''}</table>
     ${waiting().length?`<p class="note" style="margin:0">ยังมี ${waiting().length} คิวที่ยังไม่ได้กดส่งแล้ว</p>`:''}
+    <p class="small muted" style="margin:0">ระบบจะบอกว่าเงินตรง เกิน หรือขาด หลังกดปิดร้าน</p>
     <button class="primary" data-act="confirmClose" style="min-height:56px;font-size:17px">ยืนยัน ปิดร้าน</button>
     <button data-act="close">กลับไปแก้</button></div>`,'ยืนยันปิดร้าน')}
 function doClose(){if(!pendingClose||!D.open||D.closed)return;const s=stats(),c=pendingClose.counted;
@@ -565,6 +561,7 @@ function doClose(){if(!pendingClose||!D.open||D.closed)return;const s=stats(),c=
   const done=D;ARCH.push(done);D=blankDay();cart=[];pendingClose=null;save();show('sell');buzz();
   const d=done.closed.diff;
   openSheet(`<div class="stack" style="text-align:center"><h2 style="font-size:18px">ปิดร้านแล้ว</h2>
+    ${d===0?'':`<div class="muted">${d>0?'เงินเกิน':'เงินขาด'}</div>`}
     <div class="num ${Math.abs(d)<=20?'diff-ok':'diff-bad'}" style="font-size:40px">${d===0?'ตรงพอดี':(d>0?'+':'')+baht(d)}</div>
     <div class="small muted">นับได้ ${baht(done.closed.counted)} · ควรมี ${baht(done.closed.expected)} บาท</div>
     ${Math.abs(d)>20?'<p class="note" style="text-align:left;margin:0">เงินต่างเกิน 20 บาท เจ้าของจะเห็นในหน้าเจ้าของ</p>':''}
