@@ -1,4 +1,4 @@
-<title>แจ่วฮ้อน POS</title>
+<title>แจ่วหมู</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Mitr:wght@500&display=swap">
 <style>
@@ -121,7 +121,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px;padding-block:6
 
 <div class="wrap">
   <header>
-    <h1>แจ่วฮ้อน POS</h1>
+    <h1>แจ่วหมู</h1>
     <div class="row" style="flex-wrap:nowrap"><span class="pill" id="dayPill">ปิดร้าน</span><button class="syncdot" id="syncPill" aria-label="สถานะการส่งข้อมูล"></button></div>
   </header>
 
@@ -320,7 +320,7 @@ function optSheet(){
 function drawOpt(){const g=grams(cur),p=unitPrice(cur);
   openSheet(`<div class="stack" style="gap:10px">
   <div class="row between"><h2 style="font-size:18px">แจ่วหมู</h2><button class="x" data-act="close">ยกเลิก</button></div>
-  <div><div class="small muted" style="margin-bottom:6px">เนื้อ · แตะเพื่อเอาออก (น้ำหนักรวมเท่าเดิม)</div><div class="tiles">
+  <div><div class="small muted" style="margin-bottom:6px">แตะเนื้อที่ไม่เอา</div><div class="tiles">
     ${MEATS.map(([k,n])=>`<button class="mtile" aria-pressed="${cur.meat[k]}" data-meat="${k}"><span class="ic" aria-hidden="true">${cur.meat[k]?ICON_OK:ICON_NO}</span><span class="nm">${n}</span><span class="gr">${cur.meat[k]||g[k]?g[k]+' g':'ไม่ใส่'}</span></button>`).join('')}</div>
     ${MEATS.filter(([k])=>cur.meat[k]).length===1?`<p class="hint">เหลือ${NAME[MEATS.find(([k])=>cur.meat[k])[0]]}อย่างเดียว = ${NAME[MEATS.find(([k])=>cur.meat[k])[0]]}ล้วน</p>`:''}</div>
   <div><div class="small muted" style="margin-bottom:6px">ตัวเลือก</div><div class="tiles">
@@ -355,13 +355,13 @@ function drawPay(){const tot=cartTotal();let body='';
     <div class="seg"><button aria-pressed="${payMode==='cash'}" data-mode="cash">เงินสด</button><button aria-pressed="${payMode==='qr'}" data-mode="qr">สแกน QR</button></div>
     ${body}</div>`,'รับเงิน');
 }
-const maskPP=p=>{const t=String(p).replace(/\D/g,'');return t.length>4?'xxx-'+t.slice(-4):t}
+const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}};
 
-function confirmPay(){const tot=cartTotal();
+function confirmPay(){if(!cart.length)return;const tot=cartTotal();
   if(payMode==='cash'&&received<tot){document.getElementById('payErr').textContent='กดยอดเงินที่รับมาก่อน ต้องไม่น้อยกว่า '+baht(tot)+' บาท';return}
   const card=freeCard();
   const o={id:uid(),q:D.nextQ++,card,t:Date.now(),lines:cart,total:tot,pay:payMode,received:payMode==='cash'?received:tot,status:'waiting',_s:false};
-  D.orders.push(o);cart=[];save();render();
+  D.orders.push(o);cart=[];save();render();buzz();
   const t=[...new Set(o.lines.flatMap(l=>tags(l.opt)))];const c=cardOf(o);
   openSheet(`<div class="stack" style="text-align:center"><div class="small muted">ยื่นบัตรคิวเบอร์</div><div class="big-q">${c}</div><div class="small muted">บิลที่ ${o.q} ของวันนี้</div>
     ${card==null?`<p class="note" style="text-align:left">บัตรคิว 1–${S.cards} ถูกใช้หมดทุกใบ ให้บอกลูกค้าเลขบิล ${o.q} แทน</p>`:''}
@@ -407,36 +407,28 @@ function stats(){const ok=D.orders.filter(o=>o.status!=='void');const qtyOf=os=>
   return{bowls,free,cash,qr,paid,expected:D.float+cash-paid,g,mc,oc,cnt,wait,voids:D.orders.filter(o=>o.status==='void')}}
 function renderSum(){const el=document.getElementById('sumBody');document.getElementById('billsCard').hidden=!D.open;
   if(!D.open){el.innerHTML='<div class="card muted">ยังไม่ได้เริ่มวันขาย เริ่มได้ที่หน้าขาย</div>';return}
-  const s=stats();const top=Object.entries(s.cnt).sort((a,b)=>b[1]-a[1]);
+  const s=stats();
   el.innerHTML=`<div class="grid2">
-    <div class="metric"><span class="small muted">ขายแล้ว</span><span class="num">${s.bowls} ชาม</span>${s.free?`<span class="small muted">+ ฟรี ${s.free} ชาม</span>`:""}</div>
+    <div class="metric"><span class="small muted">ขายแล้ว</span><span class="num">${s.bowls} ชาม</span>${s.free?`<span class="small muted">+ ฟรี ${s.free} ชาม</span>`:''}</div>
     <div class="metric"><span class="small muted">ยอดขาย</span><span class="num">${baht(s.cash+s.qr)}</span></div>
     <div class="metric"><span class="small muted">เงินสด</span><span class="num">${baht(s.cash)}</span></div>
     <div class="metric"><span class="small muted">QR</span><span class="num">${baht(s.qr)}</span></div></div>
-  <div class="card stack"><h2>เงินสดที่ควรมีในกระเป๋า</h2>
-    <table><tr><td>เงินทอนตั้งต้น</td><td class="r num">${baht(D.float)}</td></tr><tr><td>+ ขายเงินสด</td><td class="r num">${baht(s.cash)}</td></tr>
-    <tr><td>− จ่ายออกจากกระเป๋า</td><td class="r num">${baht(s.paid)}</td></tr><tr><th>= ควรมี</th><th class="r num" style="font-size:20px">${baht(s.expected)}</th></tr></table>
+  <div class="card stack"><h2>เงินสดในกระเป๋า</h2>
+    <table><tr><td>เงินทอนตอนเริ่ม</td><td class="r num">${baht(D.float)}</td></tr><tr><td>+ ขายเงินสด</td><td class="r num">${baht(s.cash)}</td></tr>
+    <tr><td>− จ่ายออก</td><td class="r num">${baht(s.paid)}</td></tr><tr><th>= ควรมี</th><th class="r num" style="font-size:20px">${baht(s.expected)}</th></tr></table>
     ${D.paidOuts.length?`<div class="small muted">${D.paidOuts.map(p=>hhmm(p.t)+' '+p.note+' '+baht(p.amt)+' บาท').join('<br>')}</div>`:''}
-    ${D.closed?'':`<details><summary>บันทึกเงินจ่ายออก (เช่น ซื้อน้ำแข็ง)</summary><div class="stack" style="margin-top:6px"><div class="grid2"><label class="f">จำนวน (บาท)<input id="poAmt" type="number" inputmode="numeric"></label><label class="f">จ่ายค่าอะไร<input id="poNote" type="text" placeholder="น้ำแข็ง"></label></div><p class="small" id="poErr" style="color:var(--chili);margin:0"></p><button data-act="addPO">บันทึก</button></div></details>`}</div>
-  <div class="card stack"><h2>เนื้อที่ควรใช้ไปแล้ว</h2>
-    <table>${MEATS.map(([k,n])=>`<tr><td>${n}</td><td class="r num">${baht(s.g[k])} g</td></tr>`).join('')}</table>
-    <p class="small muted" style="margin:0">ตอนปิดร้าน ชั่งเนื้อที่เหลือ เทียบกับที่ให้ไป ถ้าใช้จริงเกินเลขนี้มาก แปลว่าตักเกินหรือมีของเสีย</p></div>
-  <div class="card stack"><h2>กำไรประมาณการวันนี้</h2>
-    <table><tr><td>ยอดขาย</td><td class="r num">${baht(s.cash+s.qr)}</td></tr><tr><td>− ต้นทุนเนื้อ</td><td class="r num">${baht(s.mc)}</td></tr>
-    <tr><td>− ต้นทุนอื่น (${S.other} บาท/ชาม ค่าสมมติ)</td><td class="r num">${baht(s.oc)}</td></tr><tr><th>กำไรก่อนค่าที่และค่าแรง</th><th class="r num">${baht(s.cash+s.qr-s.mc-s.oc)}</th></tr></table></div>
-  <div class="card stack"><h2>ลูกค้าสั่งอะไรบ่อย</h2>${top.length?top.map(([t,n])=>`<div class="row between"><span class="tag">${t}</span><span class="num">${n} ชาม</span></div>`).join(''):'<p class="small muted" style="margin:0">ยังไม่มีตัวเลือกพิเศษ</p>'}
-    ${s.wait!=null?`<p class="small muted" style="margin:0">รอคิวเฉลี่ย ${s.wait.toFixed(1)} นาที</p>`:''}${s.voids.length?`<p class="small" style="margin:0;color:var(--chili)">ยกเลิก ${s.voids.length} บิล</p>`:''}</div>
-  <div class="card stack"><h2>ปิดร้าน</h2>${D.closed?closedHtml():`<p class="small muted" style="margin:0">นับเงินสดทั้งหมดในกระเป๋า รวมเงินทอนตั้งต้น</p>
-    ${waiting().length?`<p class="note">ยังมี ${waiting().length} คิวที่ยังไม่ได้กดส่งแล้ว</p>`:''}
-    <label class="f">เงินสดที่นับได้ (บาท)<input id="countIn" type="number" inputmode="numeric"></label>
+    ${D.closed?'':`<details><summary>+ จ่ายเงินออกจากกระเป๋า (เช่น ซื้อน้ำแข็ง)</summary><div class="stack" style="margin-top:6px"><div class="grid2"><label class="f">กี่บาท<input id="poAmt" type="number" inputmode="numeric"></label><label class="f">ค่าอะไร<input id="poNote" type="text" placeholder="น้ำแข็ง"></label></div><p class="small" id="poErr" style="color:var(--chili);margin:0"></p><button data-act="addPO">บันทึก</button></div></details>`}</div>
+  <div class="card stack"><h2>ปิดร้าน</h2>${D.closed?closedHtml():`<p class="small muted" style="margin:0">นับเงินสดในกระเป๋าทั้งหมด รวมเงินทอน</p>
+    ${waiting().length?`<p class="note" style="margin:0">ยังมี ${waiting().length} คิวที่ยังไม่ได้กดส่งแล้ว</p>`:''}
+    <label class="f">นับได้ (บาท)<input id="countIn" type="number" inputmode="numeric"></label>
     ${D.meatIn?`<div class="small muted">เนื้อที่เหลือ (กรัม) · ไม่ได้ชั่งก็ข้ามได้</div>
     <div class="grid3">${MEATS.map(([k,n])=>`<label class="f">${n}<input id="ml-${k}" type="number" inputmode="numeric" placeholder="กรัม"></label>`).join('')}</div>`:''}
     <p class="small" id="countErr" style="color:var(--chili);margin:0"></p>
-    <button class="primary" data-act="closeDay">ปิดร้านและเทียบเงิน</button>`}</div>`}
+    <button class="primary" data-act="closeDay" style="min-height:52px">ปิดร้าน</button>`}</div>`}
 function closedHtml(){const c=D.closed,abs=Math.abs(c.diff);const cls=abs<=20?'diff-ok':'diff-bad';
   return `<div class="row between"><span>นับได้</span><span class="num">${baht(c.counted)}</span></div><div class="row between"><span>ควรมี</span><span class="num">${baht(c.expected)}</span></div>
   <div class="row between"><b>${c.diff===0?'ตรงพอดี':c.diff>0?'เงินเกิน':'เงินขาด'}</b><span class="num ${cls}" style="font-size:26px">${c.diff>0?'+':''}${baht(c.diff)}</span></div>
-  ${abs>20?'<p class="note">ต่างเกิน 20 บาท ลองนับใหม่อีกรอบ และเช็กว่ามีเงินจ่ายออกที่ยังไม่ได้บันทึกไหม</p>':''}
+  ${abs>20?'<p class="note">ต่างเกิน 20 บาท ลองนับใหม่ และดูว่ามีเงินจ่ายออกที่ลืมบันทึกไหม</p>':''}
   ${meatHtml()}
   <button data-act="newDay">เริ่มวันใหม่</button>`}
 function meatHtml(){if(!D.meatIn||!D.meatLeft)return '';const g=stats().g;
@@ -476,7 +468,7 @@ sheet.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retu
   else if(d.act==='goSum'){closeSheet();show('sell')}
   else if(d.act==='close')closeSheet();});
 document.getElementById('sellQueue').addEventListener('click',e=>{const id=e.target.dataset.serve;
-  if(id){const o=D.orders.find(x=>x.id===id);o.status='served';o.servedAt=Date.now();o._s=false;save();render()}});
+  if(id){const o=D.orders.find(x=>x.id===id);o.status='served';o.servedAt=Date.now();o._s=false;save();render();buzz()}});
 document.getElementById('queueList').addEventListener('click',e=>{const d=e.target.dataset;
   if(d.serve){const o=D.orders.find(x=>x.id===d.serve);o.status='served';o.servedAt=Date.now();o._s=false;save();render()}
   else if(d.void){document.getElementById('vf-'+d.void).hidden=false}
@@ -500,5 +492,6 @@ document.getElementById('syncPill').onclick=()=>{if(session)show('set');else log
 document.getElementById('loginBtn').onclick=loginSheet;
 document.getElementById('logoutBtn').onclick=async()=>{await SB.auth.signOut();renderSync()};
 load();render();initAuth();
-try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}
+const keepAwake=()=>{try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}};keepAwake();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){keepAwake();flush();pullSettings()}});
 </script>

@@ -58,10 +58,11 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute
         <div class="metric"><span class="small muted">เงินสด</span><span class="num" id="mCash">0</span></div>
         <div class="metric"><span class="small muted">QR</span><span class="num" id="mQr">0</span></div>
       </div>
-      <div class="card"><h2>เงินสดในกระเป๋าคนขาย</h2><table id="cashTbl"></table></div>
-      <div class="card"><h2>เนื้อที่ควรใช้ และกำไรประมาณการ</h2><table id="meatTbl"></table></div>
+      <div class="card"><h2>เงินสดที่ควรอยู่กับคนขาย</h2><table id="cashTbl"></table></div>
       <div class="card"><div style="display:flex;justify-content:space-between"><h2>บิลล่าสุด</h2><span class="small muted" id="waitTxt"></span></div><div id="bills"></div></div>
-      <div class="card"><h2>ย้อนหลัง 14 วันขาย</h2><table id="hist"></table></div>
+      <div class="card"><h2>ต้นทุนและกำไรวันนี้</h2><table id="meatTbl"></table></div>
+      <div class="card"><h2>ลูกค้าสั่งอะไรบ่อย</h2><div id="topOpts"></div></div>
+      <div class="card"><h2>ย้อนหลัง 14 วันขาย (เงินขาด/เกิน ±20 บาทถือว่าปกติ)</h2><table id="hist"></table></div>
       <details class="card" id="setCard"><summary>ตั้งค่าร้าน (ราคา กรัม ต้นทุน)</summary>
         <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
           <div class="small muted">ราคา (บาท)</div>
@@ -120,6 +121,10 @@ async function load(){
   const g={neck:0,belly:0,liver:0};let mc=0,n=0;ok.forEach(o=>o.lines.forEach(l=>{MEATS.forEach(([k])=>{g[k]+=(l.g[k]||0)*l.qty;mc+=(l.g[k]||0)*l.qty*(S.kg[k]||0)/1000});n+=l.qty}));
   $('meatTbl').innerHTML=MEATS.map(([k,nm])=>`<tr><td>${nm}</td><td class="r num">${baht(g[k])} g</td></tr>`).join('')+`<tr><td>ต้นทุนเนื้อ</td><td class="r num">${baht(mc)}</td></tr><tr><td>ต้นทุนอื่น (${S.other} บาท/ชาม)</td><td class="r num">${baht(S.other*n)}</td></tr><tr><th>กำไรก่อนค่าที่และค่าแรง</th><th class="r num">${baht(cash+qr-mc-S.other*n)}</th></tr>`+(d.meat_in&&d.meat_left?'<tr><th>เนื้อ (g)</th><th class="r">เอามา / เหลือ / ใช้จริง / ควรใช้ / ต่าง</th></tr>'+MEATS.map(([k,nm])=>{const used=(d.meat_in[k]||0)-(d.meat_left[k]||0),df=used-g[k],bad=Math.abs(df)>Math.max(50,g[k]*0.1);return `<tr><td>${nm}</td><td class="r num">${baht(d.meat_in[k])} / ${baht(d.meat_left[k])} / ${baht(used)} / ${baht(g[k])} / <span class="${bad?'bad':'good'}">${df>0?'+':''}${baht(df)}</span></td></tr>`}).join(''):'');
   const w=os.filter(o=>o.status==='waiting').length;$('waitTxt').textContent=w?'รอตัก '+w+' คิว':'';
+  const cnt={};ok.forEach(o=>o.lines.forEach(l=>tags(l.opt).forEach(t=>cnt[t]=(cnt[t]||0)+l.qty)));const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);
+  const sv=ok.filter(o=>o.status==='served'&&o.served_at&&o.pay!=='free');const wait=sv.length?sv.reduce((a,o)=>a+(new Date(o.served_at)-new Date(o.created_at)),0)/sv.length/60000:null;
+  $('topOpts').innerHTML=(top.length?top.map(([t,n])=>`<div style="display:flex;justify-content:space-between;padding:4px 0"><span class="tag">${esc(t)}</span><span class="num">${n} ชาม</span></div>`).join(''):'<p class="small muted" style="margin:0">ยังไม่มีคนสั่งแบบพิเศษ</p>')
+    +(wait!=null?`<p class="small muted" style="margin:6px 0 0">ลูกค้ารอคิวเฉลี่ย ${wait.toFixed(1)} นาที</p>`:'');
   $('bills').innerHTML=os.slice(0,10).map(o=>`<div style="border-top:1px solid var(--line);padding:8px 0"><div style="display:flex;justify-content:space-between"><span class="small muted">บิล ${o.bill_no} · ${hm(o.created_at)} · ${payLabel(o)}${o.status==='void'?' · <b class="bad">ยกเลิก: '+esc(o.void_reason)+'</b>':o.status==='waiting'?' · รอตัก':''}</span><span class="num">${baht(o.total)}</span></div>${o.lines.map(l=>`<div class="small">แจ่วหมู × ${l.qty} ${tags(l.opt).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>`).join('')}</div>`).join('')||'<p class="small muted" style="margin:0">ยังไม่มีบิล</p>';
   $('hist').innerHTML='<tr><th>วัน</th><th class="r">ชาม</th><th class="r">ยอดขาย</th><th class="r">เงินขาด/เกิน</th></tr>'+days.map(x=>{const xs=(orders||[]).filter(o=>o.day_id===x.id);const rev=xs.filter(o=>o.status!=='void').reduce((a,o)=>a+o.total,0);
     return `<tr><td>${dt(x.opened_at)}</td><td class="r num">${bowlsOf(xs)}</td><td class="r num">${baht(rev)}</td><td class="r num ${x.closed_at?(Math.abs(x.diff)<=20?'good':'bad'):''}">${x.closed_at?(x.diff>0?'+':'')+baht(x.diff):'—'}</td></tr>`}).join('');
