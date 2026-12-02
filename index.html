@@ -439,11 +439,12 @@ function renderSum(){const el=document.getElementById('sumBody');document.getEle
     <tr><td>− ค่าใช้จ่าย</td><td class="r num">${baht(s.paid)}</td></tr><tr><th>= ควรมี</th><th class="r num" style="font-size:20px">${baht(s.expected)}</th></tr></table>
     ${D.paidOuts.length?`<div class="small muted">${D.paidOuts.map(p=>hhmm(p.t)+' '+p.note+' '+baht(p.amt)+' บาท').join('<br>')}</div>`:''}
     ${D.closed?'':`<details><summary>+ บันทึกค่าใช้จ่าย (เช่น ค่าน้ำแข็ง ค่าถุง)</summary><div class="stack" style="margin-top:6px"><div class="grid2"><label class="f">จำนวนเงิน (บาท)<input id="poAmt" type="number" inputmode="numeric"></label><label class="f">รายการ<input id="poNote" type="text" placeholder="ค่าน้ำแข็ง"></label></div><p class="small" id="poErr" style="color:var(--chili);margin:0"></p><button data-act="addPO">บันทึก</button></div></details>`}</div>
-  <div class="card stack"><h2>รับหมู</h2>
-    ${(D.transfers||[]).length?`<div class="small muted">${D.transfers.map(x=>hhmm(x.t)+' '+NAME[x.cut]+' '+(x.grams/1000).toLocaleString('th-TH',{maximumFractionDigits:2})+' กก.').join('<br>')}</div>`:'<p class="small muted" style="margin:0">ยังไม่ได้รับหมูวันนี้</p>'}
-    ${D.closed?'':`<details><summary>+ รับหมูเข้า (กก.)</summary><div class="stack" style="margin-top:6px">
+  <div class="card stack"><h2>รับของเข้า</h2>
+    ${(D.transfers||[]).length?`<div class="small muted">${D.transfers.map(x=>hhmm(x.t)+' หมู'+NAME[x.cut]+' '+(x.grams/1000).toLocaleString('th-TH',{maximumFractionDigits:2})+' กก.').join('<br>')}</div>`:'<p class="small muted" style="margin:0">วันนี้ยังไม่มีรับของเข้า</p>'}
+    ${D.closed?'':`<details><summary>+ รับของเข้า</summary><div class="stack" style="margin-top:6px">
+      <div class="small muted">หมู (กิโลกรัม)</div>
       <div class="grid3">${MEATS.map(([k,n])=>`<label class="f">${n}<input id="tr-${k}" type="number" inputmode="decimal" step="0.1" placeholder="กก."></label>`).join('')}</div>
-      <p class="small" id="trErr" style="color:var(--chili);margin:0"></p><button data-act="addTR">บันทึกรับหมู</button></div></details>`}</div>
+      <p class="small" id="trErr" style="color:var(--chili);margin:0"></p><button data-act="addTR">บันทึกรับของ</button></div></details>`}</div>
   <div class="card stack"><h2>ปิดร้าน</h2>${D.closed?closedHtml():`<p class="small muted" style="margin:0">นับเงินสดในกระเป๋าทั้งหมด รวมเงินทอน</p>
     ${waiting().length?`<p class="note" style="margin:0">ยังมี ${waiting().length} คิวที่ยังไม่ได้กดส่งแล้ว</p>`:''}
     <label class="f">นับได้ (บาท)<input id="countIn" type="number" inputmode="numeric"></label>
