@@ -94,3 +94,20 @@ alter table public.days add column if not exists meat_in jsonb, add column if no
 alter table public.orders add column if not exists note text;
 alter table public.orders drop constraint if exists orders_pay_check;
 alter table public.orders add constraint orders_pay_check check (pay in ('cash','qr','free'));
+
+-- เพิ่ม 2026-12-02: สต็อกหมู (รับเข้า / ปรับยอดจากการนับจริง) ส่วนการใช้ไปคำนวณจากบิล
+create table if not exists public.stock_moves (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  cut text not null check (cut in ('neck','belly','liver')),
+  grams integer not null,
+  kind text not null check (kind in ('in','count')),
+  note text
+);
+alter table public.stock_moves enable row level security;
+drop policy if exists "stock_moves read" on public.stock_moves;
+drop policy if exists "stock_moves insert" on public.stock_moves;
+create policy "stock_moves read" on public.stock_moves for select to authenticated using (true);
+create policy "stock_moves insert" on public.stock_moves for insert to authenticated with check (true);
+grant select, insert on public.stock_moves to authenticated;
+do $$ begin begin alter publication supabase_realtime add table public.stock_moves; exception when duplicate_object then null; end; end $$;

@@ -430,8 +430,8 @@ function renderSum(){const el=document.getElementById('sumBody');document.getEle
   <div class="card stack"><h2>ปิดร้าน</h2>${D.closed?closedHtml():`<p class="small muted" style="margin:0">นับเงินสดในกระเป๋าทั้งหมด รวมเงินทอน</p>
     ${waiting().length?`<p class="note" style="margin:0">ยังมี ${waiting().length} คิวที่ยังไม่ได้กดส่งแล้ว</p>`:''}
     <label class="f">นับได้ (บาท)<input id="countIn" type="number" inputmode="numeric"></label>
-    ${D.meatIn?`<div class="small muted">เนื้อที่เหลือ (กรัม) · ไม่ได้ชั่งก็ข้ามได้</div>
-    <div class="grid3">${MEATS.map(([k,n])=>`<label class="f">${n}<input id="ml-${k}" type="number" inputmode="numeric" placeholder="กรัม"></label>`).join('')}</div>`:''}
+    <div class="small muted">หมูเหลือ (กรัม) · ไม่ได้ชั่งก็เว้นไว้ได้</div>
+    <div class="grid3">${MEATS.map(([k,n])=>`<label class="f">${n}<input id="ml-${k}" type="number" inputmode="numeric" placeholder="กรัม"></label>`).join('')}</div>
     <p class="small" id="countErr" style="color:var(--chili);margin:0"></p>
     <button class="primary" data-act="closeDay" style="min-height:52px">ปิดร้าน</button>`}</div>`}
 function closedHtml(){const c=D.closed,abs=Math.abs(c.diff);const cls=abs<=20?'diff-ok':'diff-bad';
@@ -444,6 +444,27 @@ function meatHtml(){if(!D.meatIn||!D.meatLeft)return '';const g=stats().g;
   return `<table><tr><th>เนื้อ (g)</th><th class="r">เอามา</th><th class="r">เหลือ</th><th class="r">ใช้จริง</th><th class="r">ควรใช้</th><th class="r">ต่าง</th></tr>${MEATS.map(([k,n])=>{const used=(D.meatIn[k]||0)-(D.meatLeft[k]||0),d=used-g[k],bad=Math.abs(d)>Math.max(50,g[k]*0.1);
     return `<tr><td>${n}</td><td class="r num">${baht(D.meatIn[k]||0)}</td><td class="r num">${baht(D.meatLeft[k]||0)}</td><td class="r num">${baht(used)}</td><td class="r num">${baht(g[k])}</td><td class="r num ${bad?'diff-bad':'diff-ok'}">${d>0?'+':''}${baht(d)}</td></tr>`}).join('')}</table>
   <p class="small muted" style="margin:0">ต่างเป็นบวก = ใช้เนื้อมากกว่าที่ขายได้ (ตักเกิน ของเสีย หรือหาย)</p>`}
+
+/* ---------- ปิดร้าน ---------- */
+let pendingClose=null;
+function closeConfirmSheet(){const s=stats(),c=pendingClose.counted,d=c-s.expected;
+  openSheet(`<div class="stack"><h2 style="font-size:18px">ปิดร้านเลยไหม?</h2>
+    <p class="small muted" style="margin:0">ปิดแล้วขายต่อในวันนี้ไม่ได้</p>
+    <table><tr><td>นับได้</td><td class="r num">${baht(c)}</td></tr><tr><td>ควรมี</td><td class="r num">${baht(s.expected)}</td></tr>
+    <tr><th>${d===0?'ตรงพอดี':d>0?'เงินเกิน':'เงินขาด'}</th><th class="r num ${Math.abs(d)<=20?'diff-ok':'diff-bad'}">${d>0?'+':''}${baht(d)}</th></tr>
+    ${pendingClose.meatLeft?`<tr><td>หมูเหลือ</td><td class="r small">${MEATS.filter(([k])=>pendingClose.meatLeft[k]!=null).map(([k,n])=>n+' '+baht(pendingClose.meatLeft[k])+'g').join(' · ')}</td></tr>`:''}</table>
+    ${waiting().length?`<p class="note" style="margin:0">ยังมี ${waiting().length} คิวที่ยังไม่ได้กดส่งแล้ว</p>`:''}
+    <button class="primary" data-act="confirmClose" style="min-height:56px;font-size:17px">ยืนยัน ปิดร้าน</button>
+    <button data-act="close">กลับไปแก้</button></div>`,'ยืนยันปิดร้าน')}
+function doClose(){if(!pendingClose||!D.open||D.closed)return;const s=stats(),c=pendingClose.counted;
+  D.meatLeft=pendingClose.meatLeft;D.closed={counted:c,expected:s.expected,diff:c-s.expected,t:Date.now()};D._s=false;
+  const done=D;ARCH.push(done);D=blankDay();cart=[];pendingClose=null;save();show('sell');buzz();
+  const d=done.closed.diff;
+  openSheet(`<div class="stack" style="text-align:center"><h2 style="font-size:18px">ปิดร้านแล้ว</h2>
+    <div class="num ${Math.abs(d)<=20?'diff-ok':'diff-bad'}" style="font-size:40px">${d===0?'ตรงพอดี':(d>0?'+':'')+baht(d)}</div>
+    <div class="small muted">นับได้ ${baht(done.closed.counted)} · ควรมี ${baht(done.closed.expected)} บาท</div>
+    ${Math.abs(d)>20?'<p class="note" style="text-align:left;margin:0">เงินต่างเกิน 20 บาท เจ้าของจะเห็นในหน้าเจ้าของ</p>':''}
+    <button class="primary" data-act="close" style="min-height:52px">ตกลง</button></div>`,'ปิดร้านแล้ว')}
 
 /* ---------- settings ---------- */
 const SF={sCards:['cards']};
@@ -471,6 +492,7 @@ sheet.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retu
   else if(d.act==='addLine'){cart.push({opt:cur,qty:cur.qty,g:grams(cur),price:unitPrice(cur)});closeSheet();render()}
   else if(d.act==='addPay'){cart.push({opt:cur,qty:cur.qty,g:grams(cur),price:unitPrice(cur)});render();paySheet()}
   else if(d.act==='confirmPay')confirmPay();
+  else if(d.act==='confirmClose')doClose();
   else if(d.act==='freeAsk')freeSheet();
   else if(d.act==='backOpt')drawOpt();
   else if(d.act==='freeYes'){const line={opt:cur,qty:cur.qty,g:grams(cur),price:0};D.orders.push({id:newId(),q:D.nextQ++,card:null,t:Date.now(),lines:[line],total:0,pay:'free',received:0,status:'served',servedAt:Date.now(),note:d.note,_s:false});save();closeSheet();render()}
@@ -493,8 +515,9 @@ document.getElementById('v-sum').addEventListener('click',e=>{const a=e.target.d
   if(a==='openDay'){}
   else if(a==='addPO'){const amt=Number(document.getElementById('poAmt').value),note=document.getElementById('poNote').value.trim();
     if(!(amt>0)||!note){document.getElementById('poErr').textContent='ใส่ทั้งจำนวนเงินและจ่ายค่าอะไร';return}D.paidOuts.push({id:newId(),amt,note,t:Date.now(),_s:false});save();render()}
-  else if(a==='closeDay'){const el=document.getElementById('countIn');if(el.value===''){document.getElementById('countErr').textContent='ใส่จำนวนเงินที่นับได้';return}
-    const s=stats(),c=Number(el.value);if(D.meatIn){const ml={};let any=false;MEATS.forEach(([k])=>{const v=gNum('ml-'+k);ml[k]=v||0;if(v!=null)any=true});D.meatLeft=any?ml:null}D.closed={counted:c,expected:s.expected,diff:c-s.expected,t:Date.now()};D._s=false;save();render()}
+  else if(a==='closeDay'){const el=document.getElementById('countIn');if(el.value===''||!(Number(el.value)>=0)){document.getElementById('countErr').textContent='ใส่จำนวนเงินที่นับได้';return}
+    const ml={};let any=false;MEATS.forEach(([k])=>{const v=gNum('ml-'+k);ml[k]=v;if(v!=null)any=true});
+    pendingClose={counted:Math.round(Number(el.value)),meatLeft:any?ml:null};closeConfirmSheet()}
   else if(a==='newDay'){if(pendingOf(D))ARCH.push(D);D=blankDay();save();render()}});
 
 document.getElementById('syncPill').onclick=()=>{if(session)show('set');else loginSheet()};

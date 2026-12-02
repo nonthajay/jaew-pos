@@ -58,6 +58,21 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute
       <div class="card"><div style="display:flex;justify-content:space-between"><h2>บิลล่าสุด</h2><span class="small muted" id="waitTxt"></span></div><div id="bills"></div></div>
       <div class="card"><h2>ต้นทุนและกำไรวันนี้</h2><table id="meatTbl"></table></div>
       <div class="card"><h2>ลูกค้าสั่งอะไรบ่อย</h2><div id="topOpts"></div></div>
+      <div class="card" id="stockCard"><h2>สต็อกหมู (กรัม)</h2>
+        <div id="stockBody"><p class="small muted" style="margin:0">กำลังโหลด…</p></div>
+        <details><summary>+ รับหมูเข้าสต็อก</summary>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+            <div class="g3"><label>สันคอ<input id="in_neck" type="number" inputmode="numeric" placeholder="กรัม"></label><label>สามชั้น<input id="in_belly" type="number" inputmode="numeric" placeholder="กรัม"></label><label>ตับ<input id="in_liver" type="number" inputmode="numeric" placeholder="กรัม"></label></div>
+            <label>หมายเหตุ<input id="in_note" type="text" placeholder="ซื้อแม็คโคร"></label>
+            <button class="primary" id="inSave">บันทึกรับเข้า</button><p class="small" id="inMsg" style="margin:0"></p>
+          </div></details>
+        <details><summary>+ นับสต็อกจริง / ปรับยอด</summary>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+            <p class="small muted" style="margin:0">ชั่งหมูที่มีอยู่จริงทั้งหมด ระบบจะปรับยอดให้ตรง และบอกว่าหายไปเท่าไร คิดเป็นเงินเท่าไร</p>
+            <div class="g3"><label>สันคอ<input id="ct_neck" type="number" inputmode="numeric" placeholder="กรัม"></label><label>สามชั้น<input id="ct_belly" type="number" inputmode="numeric" placeholder="กรัม"></label><label>ตับ<input id="ct_liver" type="number" inputmode="numeric" placeholder="กรัม"></label></div>
+            <button id="ctCheck">ดูผลก่อนบันทึก</button><div id="ctPreview"></div>
+          </div></details>
+      </div>
       <div class="card"><h2>ย้อนหลัง 14 วันขาย (เงินขาด/เกิน ±20 บาทถือว่าปกติ)</h2><table id="hist"></table></div>
       <details class="card" id="setCard"><summary>ตั้งค่าร้าน (ราคา กรัม ต้นทุน)</summary>
         <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
@@ -102,6 +117,7 @@ async function load(){
   const [{data:set},{data:days,error}]=await Promise.all([SB.from('settings').select('data').eq('id',1).maybeSingle(),SB.from('days').select('*').order('opened_at',{ascending:false}).limit(14)]);
   if(error){$('live').textContent='โหลดไม่สำเร็จ';$('live').className='pill warn';return}
   if(set&&set.data)S=Object.assign(S,set.data);fillSettings();
+  loadStock(days);
   if(!days||!days.length){$('dayTitle').textContent='ยังไม่มีข้อมูลการขาย';$('daySub').textContent='เปิดร้านในแอปขายแล้ว ยอดจะขึ้นที่นี่';return}
   const ids=days.map(d=>d.id);
   const [{data:orders},{data:pos}]=await Promise.all([SB.from('orders').select('*').in('day_id',ids).order('created_at',{ascending:false}),SB.from('paid_outs').select('*').eq('day_id',days[0].id)]);
@@ -141,8 +157,42 @@ $('saveSet').onclick=async()=>{const msg=$('setMsg');const next=JSON.parse(JSON.
   const {error}=await SB.from('settings').upsert({id:1,data:Object.assign({},(cur&&cur.data)||{},next)});
   if(error){msg.className='small bad';msg.textContent='บันทึกไม่สำเร็จ: '+error.message;return}
   S=next;msg.className='small good';msg.textContent='บันทึกแล้ว';load()};
+
+/* ---------- สต็อกหมู ---------- */
+const KIND={in:'รับเข้า',count:'ปรับจากนับจริง'};
+let STOCK={sys:{neck:0,belly:0,liver:0}};
+const usedOf=(os,until)=>{const u={neck:0,belly:0,liver:0};(os||[]).filter(o=>o.status!=='void'&&(!until||o.created_at<=until)).forEach(o=>o.lines.forEach(l=>MEATS.forEach(([k])=>u[k]+=(l.g[k]||0)*l.qty)));return u};
+const sumMoves=(ms,until)=>{const r={in:{neck:0,belly:0,liver:0},count:{neck:0,belly:0,liver:0}};(ms||[]).filter(m=>!until||m.created_at<=until).forEach(m=>{r[m.kind][m.cut]+=m.grams});return r};
+async function loadStock(days){
+  const {data:moves,error}=await SB.from('stock_moves').select('*').order('created_at',{ascending:true});
+  if(error){$('stockBody').innerHTML='<p class="small bad" style="margin:0">โหลดสต็อกไม่ได้: '+esc(error.message)+'</p>';return}
+  if(!moves||!moves.length){STOCK={sys:{neck:0,belly:0,liver:0}};$('stockBody').innerHTML='<p class="small muted" style="margin:0">ยังไม่มีข้อมูลสต็อก เริ่มจากกด "รับหมูเข้าสต็อก" ทุกครั้งที่ซื้อหมูมา</p>';return}
+  const {data:os}=await SB.from('orders').select('lines,status,created_at').gte('created_at',moves[0].created_at);
+  const mv=sumMoves(moves),used=usedOf(os),sys={};MEATS.forEach(([k])=>sys[k]=mv.in[k]-used[k]+mv.count[k]);STOCK={sys,moves,os};
+  let h='<table><tr><th>เนื้อ</th><th class="r">รับเข้า</th><th class="r">ขายไป</th><th class="r">ปรับ</th><th class="r">เหลือในระบบ</th></tr>'+MEATS.map(([k,n])=>`<tr><td>${n}</td><td class="r num">${baht(mv.in[k])}</td><td class="r num">${baht(used[k])}</td><td class="r num">${mv.count[k]>0?'+':''}${baht(mv.count[k])}</td><th class="r num ${sys[k]<0?'bad':''}">${baht(sys[k])}</th></tr>`).join('')+'</table>';
+  const last=(days||[]).find(d=>d.closed_at&&d.meat_left);
+  if(last){const mv2=sumMoves(moves,last.closed_at),u2=usedOf(os,last.closed_at);
+    h+=`<p class="small muted" style="margin:8px 0 2px">ปิดร้านล่าสุด ${dt(last.opened_at)}: หมูเหลือที่คนขายกรอก เทียบกับระบบ</p><table>`+MEATS.filter(([k])=>last.meat_left[k]!=null).map(([k,n])=>{const sy=mv2.in[k]-u2[k]+mv2.count[k],df=last.meat_left[k]-sy,bad=Math.abs(df)>Math.max(50,Math.abs(sy)*0.1);
+      return `<tr><td>${n}</td><td class="r num">เหลือ ${baht(last.meat_left[k])} / ระบบ ${baht(sy)}</td><td class="r num ${bad?'bad':'good'}">${df>0?'+':''}${baht(df)}</td></tr>`}).join('')+'</table>'}
+  const recent=moves.slice(-8).reverse();
+  h+='<p class="small muted" style="margin:8px 0 2px">รายการล่าสุด</p>'+recent.map(m=>`<div class="small" style="display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:4px 0"><span>${dt(m.created_at)} · ${KIND[m.kind]} · ${MEATS.find(x=>x[0]===m.cut)[1]}${m.note?' · '+esc(m.note):''}</span><span class="num">${m.grams>0?'+':''}${baht(m.grams)}</span></div>`).join('');
+  $('stockBody').innerHTML=h}
+const gv=id=>{const v=$(id).value;return v===''?null:Math.round(Number(v))};
+$('inSave').onclick=async()=>{const rows=[];const note=$('in_note').value.trim()||null;MEATS.forEach(([k])=>{const v=gv('in_'+k);if(v>0)rows.push({cut:k,grams:v,kind:'in',note})});
+  if(!rows.length){$('inMsg').className='small bad';$('inMsg').textContent='ใส่น้ำหนักอย่างน้อย 1 ช่อง';return}
+  const {error}=await SB.from('stock_moves').insert(rows);if(error){$('inMsg').className='small bad';$('inMsg').textContent='บันทึกไม่สำเร็จ: '+error.message;return}
+  MEATS.forEach(([k])=>$('in_'+k).value='');$('in_note').value='';$('inMsg').className='small good';$('inMsg').textContent='บันทึกแล้ว';load()};
+let ctRows=null;
+$('ctCheck').onclick=()=>{const rows=[];let lossG=0,lossB=0,lines='';
+  MEATS.forEach(([k,n])=>{const v=gv('ct_'+k);if(v==null||!(v>=0))return;const adj=v-STOCK.sys[k];rows.push({cut:k,grams:adj,kind:'count',note:'นับจริง '+v+' g'});
+    if(adj<0){lossG+=-adj;lossB+=-adj*(S.kg[k]||0)/1000}
+    lines+=`<tr><td>${n}</td><td class="r num">ระบบ ${baht(STOCK.sys[k])} → จริง ${baht(v)}</td><td class="r num ${adj<0?'bad':'good'}">${adj>0?'+':''}${baht(adj)}</td></tr>`});
+  if(!rows.length){$('ctPreview').innerHTML='<p class="small bad" style="margin:0">ใส่น้ำหนักที่ชั่งได้อย่างน้อย 1 ช่อง</p>';return}
+  ctRows=rows;$('ctPreview').innerHTML=`<table>${lines}</table><p style="margin:6px 0">${lossG?`หมูหายไป <b class="bad">${baht(lossG)} g ≈ ${baht(lossB)} บาท</b> (คิดจากราคาเนื้อที่ตั้งไว้)`:'ไม่มีหมูหาย'}</p><button class="primary" id="ctSave">ยืนยันปรับสต็อก</button><p class="small" id="ctMsg" style="margin:0"></p>`;
+  $('ctSave').onclick=async()=>{const {error}=await SB.from('stock_moves').insert(ctRows);if(error){$('ctMsg').className='small bad';$('ctMsg').textContent='บันทึกไม่สำเร็จ: '+error.message;return}
+    MEATS.forEach(([k])=>$('ct_'+k).value='');ctRows=null;$('ctPreview').innerHTML='<p class="small good" style="margin:0">ปรับสต็อกแล้ว</p>';load()}};
 function reload(){clearTimeout(timer);timer=setTimeout(load,400)}
-function subscribe(){if(channel)return;channel=SB.channel('owner-live');['orders','days','paid_outs'].forEach(t=>channel.on('postgres_changes',{event:'*',schema:'public',table:t},reload));
+function subscribe(){if(channel)return;channel=SB.channel('owner-live');['orders','days','paid_outs','stock_moves'].forEach(t=>channel.on('postgres_changes',{event:'*',schema:'public',table:t},reload));
   channel.subscribe(st=>{if(st!=='SUBSCRIBED'){$('live').textContent='เชื่อมต่อสดไม่ได้ ดึงข้อมูลทุก 30 วินาที';$('live').className='pill warn'}})}
 async function showDash(){$('loginForm').hidden=true;$('dash').hidden=false;await load();subscribe();setInterval(load,30000)}
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('err').textContent='กำลังล็อกอิน…';
