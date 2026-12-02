@@ -92,7 +92,15 @@ nav.tabs .badge{font-family:var(--f-num);font-size:18px;line-height:1}
 .recvbar.empty{background:var(--warn-soft);color:var(--warn)}
 .recvbar .grow{font-size:14px}
 .recvbar button{min-height:40px;padding:6px 12px;font-weight:600;border-color:currentColor;color:inherit;background:var(--surface)}
-.kgin input{font-family:var(--f-num);font-size:22px;text-align:center;min-height:56px}
+.rlist{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.rhead{display:flex;justify-content:space-between;padding:8px 12px;font-size:13px;color:var(--muted);background:var(--chip)}
+.rrow{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
+.rrow .rn{flex:1;min-width:0;font-weight:600;font-size:17px;white-space:nowrap}
+.rstep{display:flex;align-items:center;gap:6px}
+.rstep button{width:44px;min-height:44px;padding:0;font-size:20px}
+.rstep input[type=number]{flex:none;width:72px;text-align:center;font-family:var(--f-num);font-size:20px;min-height:44px;padding:4px}
+.rrow .ru{width:26px;color:var(--muted);font-size:14px}
+.rtotal{display:flex;justify-content:space-between;padding:10px 12px;border-top:1px solid var(--line);font-weight:600}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom,0px));z-index:15;display:flex;white-space:nowrap;align-items:center;gap:12px;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;max-width:calc(100% - 32px);box-shadow:0 4px 16px rgba(0,0,0,.2)}
 .toast button{min-height:40px;border:0;background:transparent;color:var(--bg);font-weight:600;text-decoration:underline}
 .gate{position:fixed;inset:0;z-index:30;background:var(--bg);overflow-y:auto;padding:calc(48px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 32px max(16px,env(safe-area-inset-left,0px))}
@@ -437,9 +445,16 @@ const gNum=id=>{const v=document.getElementById(id).value;return v===''?null:Mat
 let startStep=1,startFloat=null;
 const stepsHtml=n=>`<div class="steps"><span class="${n===1?'on':'done'}">1 เงินทอน</span><span class="${n===2?'on':''}">2 รับของเข้า</span></div>`;
 const kgText=g=>(g/1000).toLocaleString('th-TH',{maximumFractionDigits:2});
-function recvFormHtml(pfx){return `<div class="grid3">${MEATS.map(([k,n])=>`<label class="f kgin">${n}<input id="${pfx}-${k}" type="number" inputmode="decimal" step="0.1" min="0" placeholder="กก."></label>`).join('')}</div>
-  <div class="small muted" style="text-align:center;margin-top:-4px">หน่วยเป็นกิโลกรัม เช่น 1.5</div>
+function recvFormHtml(pfx){return `<div class="rlist" id="${pfx}-list"><div class="rhead"><span>รายการ</span><span>น้ำหนักที่รับ</span></div>
+  ${MEATS.map(([k,n])=>`<div class="rrow"><span class="rn">หมู${n}</span><div class="rstep"><button type="button" data-kg="${pfx}-${k}" data-d="-0.5" aria-label="ลด${n} 0.5 กก.">−</button><input id="${pfx}-${k}" type="number" inputmode="decimal" step="0.1" min="0" placeholder="–" aria-label="${n} กิโลกรัม"><button type="button" data-kg="${pfx}-${k}" data-d="0.5" aria-label="เพิ่ม${n} 0.5 กก.">+</button></div><span class="ru">กก.</span></div>`).join('')}
+  <div class="rtotal"><span>รวม</span><span class="num" id="${pfx}-tot">0 กก.</span></div></div>
   <p class="small" id="${pfx}Err" style="color:var(--chili);margin:0" aria-live="polite"></p>`}
+function recvTotal(pfx){const t=document.getElementById(pfx+'-tot');if(!t)return;const g=MEATS.reduce((a,[k])=>a+Math.max(0,Number(document.getElementById(pfx+'-'+k).value)||0),0);
+  t.textContent=g.toLocaleString('th-TH',{maximumFractionDigits:2})+' กก.'}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-kg]');if(!b)return;const inp=document.getElementById(b.dataset.kg);
+  const v=Math.max(0,Math.round(((Number(inp.value)||0)+Number(b.dataset.d))*10)/10);inp.value=v?v:'';const pfx=b.dataset.kg.split('-')[0];recvTotal(pfx);
+  const er=document.getElementById(pfx+'Err');if(er)er.textContent=''});
+document.addEventListener('input',e=>{const id=e.target.id||'';if(/^(st|rs)-(neck|belly|liver)$/.test(id))recvTotal(id.split('-')[0])});
 function readRecv(pfx){const err=document.getElementById(pfx+'Err'),rows=[];
   MEATS.forEach(([k])=>{const v=Number(document.getElementById(pfx+'-'+k).value);if(v>0)rows.push({id:newId(),cut:k,grams:Math.round(v*1000),t:Date.now(),_s:false})});
   if(!rows.length){err.textContent='ใส่น้ำหนักอย่างน้อย 1 ช่อง';return null}
@@ -448,9 +463,9 @@ function readRecv(pfx){const err=document.getElementById(pfx+'Err'),rows=[];
 function recvSummary(){const t=D.transfers||[];if(!t.length)return '';const g={};t.forEach(x=>g[x.cut]=(g[x.cut]||0)+x.grams);
   return MEATS.filter(([k])=>g[k]).map(([k,n])=>n+' '+kgText(g[k])).join(' · ')+' กก.'}
 function recvSheet(){openSheet(`<div class="stack"><div class="row between"><h2 style="font-size:18px">รับของเข้า</h2><button class="x" data-act="close">ปิด</button></div>
-  <p class="small muted" style="margin:0">ชั่งหมูที่ได้รับเพิ่ม แล้วใส่น้ำหนัก</p>
+  <p class="small muted" style="margin:0">ชั่งของที่ได้รับเพิ่ม แล้วใส่น้ำหนักทีละรายการ</p>
   ${recvFormHtml('rs')}<button class="primary" data-act="recvSave" style="min-height:56px;font-size:17px">บันทึกรับของ</button></div>`,'รับของเข้า');
-  const f=document.getElementById('rs-neck');if(f)f.focus()}
+}
 function openDayNow(rows){if(pendingOf(D))ARCH.push(D);D=blankDay();D.open=true;D.float=startFloat;D.openedAt=Date.now();D.meatIn=null;D.transfers=rows||[];
   if(rows&&rows.length)rows.forEach(r=>r.t=D.openedAt);startStep=1;startFloat=null;cart=[];save();render();buzz()}
 function renderStart(){const box=document.getElementById('startDay'),main=document.getElementById('sellMain');const need=!D.open||!!D.closed;
@@ -579,7 +594,7 @@ document.getElementById('startDay').addEventListener('click',e=>{const b=e.targe
   if(a==='setFloat'){document.getElementById('floatIn').value=b.dataset.v;document.getElementById('floatErr').textContent=''}
   else if(a==='openDay'){const fi=document.getElementById('floatIn');if(fi.value===''||!(Number(fi.value)>=0)){document.getElementById('floatErr').textContent='ใส่เงินทอนก่อน ถ้าไม่มีให้กด 0';return}
     if(Number(fi.value)>2000){document.getElementById('floatErr').textContent='เงินทอนต้องไม่เกิน 2,000 บาท';return}
-    startFloat=Math.round(Number(fi.value));startStep=2;render();const f=document.getElementById('st-neck');if(f)f.focus()}
+    startFloat=Math.round(Number(fi.value));startStep=2;render()}
   else if(a==='backFloat'){startStep=1;render()}
   else if(a==='recvStart'){const rows=readRecv('st');if(rows)openDayNow(rows)}
   else if(a==='recvSkip'){openSheet(`<div class="stack"><h2 style="font-size:18px">วันนี้ไม่ได้รับของเลย?</h2>
