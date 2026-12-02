@@ -82,12 +82,6 @@ nav.tabs button[aria-current="page"]{color:var(--chili);font-weight:600}
     <!-- สต็อก -->
     <section id="t-stock" class="wrap" style="padding:0" hidden>
       <div class="card"><h2>สต็อกหมู (กรัม)</h2><div id="stockBody"><p class="small muted" style="margin:0">กำลังโหลด…</p></div></div>
-      <div class="card"><details><summary>+ รับหมูเข้าสต็อก</summary>
-        <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
-          <div class="g3"><label>สันคอ<input id="in_neck" type="number" inputmode="numeric" placeholder="กรัม"></label><label>สามชั้น<input id="in_belly" type="number" inputmode="numeric" placeholder="กรัม"></label><label>ตับ<input id="in_liver" type="number" inputmode="numeric" placeholder="กรัม"></label></div>
-          <label>หมายเหตุ<input id="in_note" type="text" placeholder="ซื้อแม็คโคร"></label>
-          <button class="primary" id="inSave">บันทึกรับเข้า</button><p class="small" id="inMsg" style="margin:0"></p>
-        </div></details></div>
       <div class="card"><details><summary>+ นับสต็อกจริง / ปรับยอด</summary>
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
           <p class="small muted" style="margin:0">ชั่งหมูที่มีอยู่จริงทั้งหมด ระบบปรับยอดให้ตรง และบอกว่าหายไปกี่กรัม คิดเป็นกี่บาท</p>
@@ -249,7 +243,7 @@ const sumMoves=(ms,until)=>{const r={in:{neck:0,belly:0,liver:0},count:{neck:0,b
 async function loadStock(){
   const {data:moves,error}=await SB.from('stock_moves').select('*').order('created_at',{ascending:true});
   if(error){$('stockBody').innerHTML='<p class="small bad" style="margin:0">โหลดสต็อกไม่ได้</p>';return}
-  if(!moves||!moves.length){STOCK={sys:{neck:0,belly:0,liver:0}};$('stockBody').innerHTML='<p class="small muted" style="margin:0">ยังไม่มีข้อมูลสต็อก เริ่มจากกด "รับหมูเข้าสต็อก" ทุกครั้งที่ซื้อหมูมา</p>';return}
+  if(!moves||!moves.length){STOCK={sys:{neck:0,belly:0,liver:0}};$('stockBody').innerHTML='<p class="small muted" style="margin:0">ยังไม่มีข้อมูลสต็อก พนักงานบันทึก "รับหมู" ในแอปขายแล้ว สต็อกจะขึ้นที่นี่</p>';return}
   const [{data:os},{data:days}]=await Promise.all([SB.from('orders').select('lines,status,created_at').gte('created_at',moves[0].created_at),SB.from('days').select('*').not('closed_at','is',null).order('closed_at',{ascending:false}).limit(10)]);
   const mv=sumMoves(moves),used=usedOf(os),sys={};MEATS.forEach(([k])=>sys[k]=mv.in[k]-used[k]+mv.count[k]);STOCK={sys};
   let h=`<div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))">${MEATS.map(([k,n])=>`<div class="kpi"><span class="k">${n}</span><span class="v ${sys[k]<0?'bad':''}" style="font-size:20px">${baht(sys[k])}</span><span class="d muted">กรัมในระบบ</span></div>`).join('')}</div>
@@ -261,10 +255,6 @@ async function loadStock(){
   h+='<p class="small muted" style="margin:4px 0 0">รายการล่าสุด</p>'+moves.slice(-8).reverse().map(m=>`<div class="small row" style="border-top:1px solid var(--line);padding:5px 0"><span>${dshort(m.created_at)} · ${KIND[m.kind]} · ${MEATS.find(x=>x[0]===m.cut)[1]}${m.note?' · '+esc(m.note):''}</span><span class="num">${m.grams>0?'+':''}${baht(m.grams)}</span></div>`).join('');
   $('stockBody').innerHTML=h}
 const gv=id=>{const v=$(id).value;return v===''?null:Math.round(Number(v))};
-$('inSave').onclick=async()=>{const rows=[];const note=$('in_note').value.trim()||null;MEATS.forEach(([k])=>{const v=gv('in_'+k);if(v>0)rows.push({cut:k,grams:v,kind:'in',note})});
-  if(!rows.length){$('inMsg').className='small bad';$('inMsg').textContent='ใส่น้ำหนักอย่างน้อย 1 ช่อง';return}
-  const {error}=await SB.from('stock_moves').insert(rows);if(error){$('inMsg').className='small bad';$('inMsg').textContent='บันทึกไม่สำเร็จ: '+error.message;return}
-  MEATS.forEach(([k])=>$('in_'+k).value='');$('in_note').value='';$('inMsg').className='small good';$('inMsg').textContent='บันทึกแล้ว';loadStock()};
 let ctRows=null;
 $('ctCheck').onclick=()=>{const rows=[];let lossG=0,lossB=0,lines='';
   MEATS.forEach(([k,n])=>{const v=gv('ct_'+k);if(v==null||!(v>=0))return;const adj=v-STOCK.sys[k];rows.push({cut:k,grams:adj,kind:'count',note:'นับจริง '+v+' g'});

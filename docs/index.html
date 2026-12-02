@@ -218,7 +218,7 @@ const iso=t=>t?new Date(t).toISOString():null;
 const dayRow=d=>({id:d.id,opened_at:iso(d.openedAt),float_baht:d.float,closed_at:d.closed?iso(d.closed.t):null,counted:d.closed?d.closed.counted:null,expected:d.closed?d.closed.expected:null,diff:d.closed?d.closed.diff:null,meat_in:d.meatIn||null,meat_left:d.meatLeft||null});
 const orderRow=(d,o)=>({id:o.id,day_id:d.id,bill_no:o.q,card:o.card==null?null:o.card,created_at:iso(o.t),total:o.total,pay:o.pay,received:o.received,status:o.status,served_at:iso(o.servedAt),void_reason:o.voidReason||null,note:o.note||null,lines:o.lines});
 const poRow=(d,p)=>({id:p.id,day_id:d.id,amount:p.amt,note:p.note,created_at:iso(p.t)});
-function pendingOf(d){if(d.sample||!d.open)return 0;return (d._s?0:1)+d.orders.filter(o=>!o._s&&!o.sample).length+(d.paidOuts||[]).filter(p=>!p._s).length}
+function pendingOf(d){if(d.sample||!d.open)return 0;return (d._s?0:1)+d.orders.filter(o=>!o._s&&!o.sample).length+(d.paidOuts||[]).filter(p=>!p._s).length+(d.transfers||[]).filter(x=>!x._s).length}
 const pendingCount=()=>pendingOf(D)+ARCH.reduce((a,d)=>a+pendingOf(d),0);
 function scheduleFlush(){clearTimeout(flushTimer);flushTimer=setTimeout(flush,800);renderSync()}
 async function flushDay(d){
@@ -227,7 +227,9 @@ async function flushDay(d){
   const os=d.orders.filter(o=>!o._s&&!o.sample);
   if(os.length){const {error}=await SB.from('orders').upsert(os.map(o=>orderRow(d,o)));if(error)throw error;os.forEach(o=>o._s=true)}
   const ps=(d.paidOuts||[]).filter(p=>!p._s);
-  if(ps.length){const {error}=await SB.from('paid_outs').upsert(ps.map(p=>poRow(d,p)));if(error)throw error;ps.forEach(p=>p._s=true)}}
+  if(ps.length){const {error}=await SB.from('paid_outs').upsert(ps.map(p=>poRow(d,p)));if(error)throw error;ps.forEach(p=>p._s=true)}
+  const ts=(d.transfers||[]).filter(x=>!x._s);
+  if(ts.length){const {error}=await SB.from('stock_moves').upsert(ts.map(x=>({id:x.id,created_at:iso(x.t),cut:x.cut,grams:x.grams,kind:'in',note:'พนักงานรับ'})),{onConflict:'id',ignoreDuplicates:true});if(error)throw error;ts.forEach(x=>x._s=true)}}
 async function flush(){
   if(!SB||!session||syncing||!navigator.onLine){renderSync();return}
   if(!pendingCount()){syncErr='';renderSync();return}
@@ -427,6 +429,11 @@ function renderSum(){const el=document.getElementById('sumBody');document.getEle
     <tr><td>− จ่ายออก</td><td class="r num">${baht(s.paid)}</td></tr><tr><th>= ควรมี</th><th class="r num" style="font-size:20px">${baht(s.expected)}</th></tr></table>
     ${D.paidOuts.length?`<div class="small muted">${D.paidOuts.map(p=>hhmm(p.t)+' '+p.note+' '+baht(p.amt)+' บาท').join('<br>')}</div>`:''}
     ${D.closed?'':`<details><summary>+ จ่ายเงินออกจากกระเป๋า (เช่น ซื้อน้ำแข็ง)</summary><div class="stack" style="margin-top:6px"><div class="grid2"><label class="f">กี่บาท<input id="poAmt" type="number" inputmode="numeric"></label><label class="f">ค่าอะไร<input id="poNote" type="text" placeholder="น้ำแข็ง"></label></div><p class="small" id="poErr" style="color:var(--chili);margin:0"></p><button data-act="addPO">บันทึก</button></div></details>`}</div>
+  <div class="card stack"><h2>รับหมู</h2>
+    ${(D.transfers||[]).length?`<div class="small muted">${D.transfers.map(x=>hhmm(x.t)+' '+NAME[x.cut]+' '+(x.grams/1000).toLocaleString('th-TH',{maximumFractionDigits:2})+' กก.').join('<br>')}</div>`:'<p class="small muted" style="margin:0">ยังไม่ได้รับหมูวันนี้</p>'}
+    ${D.closed?'':`<details><summary>+ รับหมูเข้า (กก.)</summary><div class="stack" style="margin-top:6px">
+      <div class="grid3">${MEATS.map(([k,n])=>`<label class="f">${n}<input id="tr-${k}" type="number" inputmode="decimal" step="0.1" placeholder="กก."></label>`).join('')}</div>
+      <p class="small" id="trErr" style="color:var(--chili);margin:0"></p><button data-act="addTR">บันทึกรับหมู</button></div></details>`}</div>
   <div class="card stack"><h2>ปิดร้าน</h2>${D.closed?closedHtml():`<p class="small muted" style="margin:0">นับเงินสดในกระเป๋าทั้งหมด รวมเงินทอน</p>
     ${waiting().length?`<p class="note" style="margin:0">ยังมี ${waiting().length} คิวที่ยังไม่ได้กดส่งแล้ว</p>`:''}
     <label class="f">นับได้ (บาท)<input id="countIn" type="number" inputmode="numeric"></label>
@@ -513,6 +520,10 @@ document.getElementById('startDay').addEventListener('click',e=>{const b=e.targe
   else if(a==='newDay'){if(pendingOf(D))ARCH.push(D);D=blankDay();save();render()}});
 document.getElementById('v-sum').addEventListener('click',e=>{const a=e.target.dataset.act;if(!a)return;
   if(a==='openDay'){}
+  else if(a==='addTR'){const rows=[];MEATS.forEach(([k])=>{const v=Number(document.getElementById('tr-'+k).value);if(v>0)rows.push({id:newId(),cut:k,grams:Math.round(v*1000),t:Date.now(),_s:false})});
+    if(!rows.length){document.getElementById('trErr').textContent='ใส่น้ำหนักอย่างน้อย 1 ช่อง (กิโลกรัม)';return}
+    if(rows.some(r=>r.grams>20000)){document.getElementById('trErr').textContent='เกิน 20 กก. ต่อช่อง ตรวจตัวเลขอีกครั้ง';return}
+    D.transfers=(D.transfers||[]).concat(rows);save();render();buzz()}
   else if(a==='addPO'){const amt=Number(document.getElementById('poAmt').value),note=document.getElementById('poNote').value.trim();
     if(!(amt>0)||!note){document.getElementById('poErr').textContent='ใส่ทั้งจำนวนเงินและจ่ายค่าอะไร';return}D.paidOuts.push({id:newId(),amt,note,t:Date.now(),_s:false});save();render()}
   else if(a==='closeDay'){const el=document.getElementById('countIn');if(el.value===''||!(Number(el.value)>=0)){document.getElementById('countErr').textContent='ใส่จำนวนเงินที่นับได้';return}
