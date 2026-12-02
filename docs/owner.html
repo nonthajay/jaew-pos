@@ -31,7 +31,11 @@ button{border:1px solid var(--line);background:var(--surface);border-radius:10px
 .good{color:var(--herb)}.bad{color:var(--chili)}
 label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
 [hidden]{display:none!important}
-</style></head>
+</style><meta name="theme-color" content="#c4321d">
+<link rel="manifest" href="manifest-owner.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+</head>
 <body><div class="wrap">
   <header><h1>แจ่วหมู · เจ้าของ</h1><span class="pill" id="live">กำลังเชื่อมต่อ</span></header>
 
@@ -113,4 +117,5 @@ $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('err').t
   $('err').textContent='';showDash()});
 $('out').onclick=async()=>{await SB.auth.signOut();location.reload()};
 (async()=>{const {data}=await SB.auth.getSession();if(data.session)showDash();else{$('loginForm').hidden=false;$('live').textContent='ยังไม่ล็อกอิน';$('live').className='pill warn'}})();
-</script></body></html>
+</script><script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js")}</script>
+</body></html>
