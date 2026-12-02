@@ -1,0 +1,96 @@
+-- แจ่วหมู POS: ตั้งค่าฐานข้อมูล Supabase
+-- วิธีใช้: Supabase → SQL Editor → New query → วางทั้งไฟล์นี้ → กด Run (รันครั้งเดียวพอ)
+-- ทุกตารางเปิด Row Level Security: เฉพาะบัญชีที่ล็อกอินแล้ว (เครื่องร้าน + เจ้าของ) อ่านเขียนได้
+
+-- วันขาย (เปิดร้าน / ปิดร้าน)
+create table if not exists public.days (
+  id          uuid primary key,              -- สร้างจากมือถือ ส่งซ้ำได้ไม่เกิดข้อมูลซ้ำ
+  opened_at   timestamptz not null,
+  float_baht  integer not null default 0,    -- เงินทอนตั้งต้น
+  closed_at   timestamptz,
+  counted     integer,                       -- เงินสดที่นับได้ตอนปิดร้าน
+  expected    integer,                       -- เงินสดที่ควรมี
+  diff        integer,                       -- เกิน (+) / ขาด (-)
+  updated_at  timestamptz not null default now()
+);
+
+-- บิล (หนึ่งบิลอาจมีหลายชาม เก็บรายละเอียดชามใน lines)
+create table if not exists public.orders (
+  id           uuid primary key,             -- สร้างจากมือถือ
+  day_id       uuid not null references public.days(id),
+  bill_no      integer not null,             -- เลขบิล นับต่อทั้งวัน
+  card         integer,                      -- เลขบัตรคิว (1–10 วนใช้)
+  created_at   timestamptz not null,
+  total        integer not null,             -- บาท
+  pay          text not null check (pay in ('cash','qr')),
+  received     integer not null,
+  status       text not null check (status in ('waiting','served','void')),
+  served_at    timestamptz,
+  void_reason  text,
+  lines        jsonb not null,               -- [{opt, qty, g:{neck,belly,liver}, price}]
+  updated_at   timestamptz not null default now()
+);
+create index if not exists orders_day_idx on public.orders(day_id);
+
+-- เงินที่จ่ายออกจากกระเป๋า (เช่น ซื้อน้ำแข็ง)
+create table if not exists public.paid_outs (
+  id          uuid primary key,
+  day_id      uuid not null references public.days(id),
+  amount      integer not null check (amount > 0),
+  note        text not null,
+  created_at  timestamptz not null
+);
+
+-- การตั้งค่าร้าน (ราคา กรัม ราคาเนื้อ บัตรคิว) แถวเดียว
+create table if not exists public.settings (
+  id          integer primary key default 1 check (id = 1),
+  data        jsonb not null,
+  updated_at  timestamptz not null default now()
+);
+
+-- อัปเดตเวลาแก้ไขล่าสุดให้อัตโนมัติ
+create or replace function public.touch_updated_at() returns trigger
+language plpgsql as $$ begin new.updated_at = now(); return new; end $$;
+drop trigger if exists days_touch on public.days;
+create trigger days_touch before update on public.days for each row execute function public.touch_updated_at();
+drop trigger if exists orders_touch on public.orders;
+create trigger orders_touch before update on public.orders for each row execute function public.touch_updated_at();
+drop trigger if exists settings_touch on public.settings;
+create trigger settings_touch before update on public.settings for each row execute function public.touch_updated_at();
+
+-- สิทธิ์ระดับตาราง (โปรเจกต์ใหม่ของ Supabase ไม่ให้อัตโนมัติ) — ให้เฉพาะคนที่ล็อกอิน ไม่ให้ anon
+grant usage on schema public to authenticated;
+grant select, insert, update on public.days, public.orders, public.paid_outs, public.settings to authenticated;
+
+-- สิทธิ์: เฉพาะคนที่ล็อกอินแล้ว อ่าน เพิ่ม แก้ได้ แต่ลบไม่ได้ (บิลยกเลิกใช้ status = 'void' แทน)
+alter table public.days      enable row level security;
+alter table public.orders    enable row level security;
+alter table public.paid_outs enable row level security;
+alter table public.settings  enable row level security;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['days','orders','paid_outs','settings'] loop
+    execute format('drop policy if exists "%1$s read"   on public.%1$s', t);
+    execute format('drop policy if exists "%1$s insert" on public.%1$s', t);
+    execute format('drop policy if exists "%1$s update" on public.%1$s', t);
+    execute format('create policy "%1$s read"   on public.%1$s for select to authenticated using (true)', t);
+    execute format('create policy "%1$s insert" on public.%1$s for insert to authenticated with check (true)', t);
+    execute format('create policy "%1$s update" on public.%1$s for update to authenticated using (true) with check (true)', t);
+  end loop;
+end $$;
+
+-- เปิด realtime ให้หน้าจอเจ้าของเห็นยอดเด้งขึ้นทันที
+do $$
+begin
+  begin alter publication supabase_realtime add table public.orders;    exception when duplicate_object then null; end;
+  begin alter publication supabase_realtime add table public.days;      exception when duplicate_object then null; end;
+  begin alter publication supabase_realtime add table public.paid_outs; exception when duplicate_object then null; end;
+end $$;
+
+-- เพิ่ม 2026-12-02: เนื้อที่เอามา/เหลือ และชามฟรี
+alter table public.days add column if not exists meat_in jsonb, add column if not exists meat_left jsonb;
+alter table public.orders add column if not exists note text;
+alter table public.orders drop constraint if exists orders_pay_check;
+alter table public.orders add constraint orders_pay_check check (pay in ('cash','qr','free'));
