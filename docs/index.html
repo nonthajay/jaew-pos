@@ -447,7 +447,7 @@ function renderSum(){const el=document.getElementById('sumBody');document.getEle
     <table><tr><td>เงินทอนตอนเริ่ม</td><td class="r num">${baht(D.float)}</td></tr><tr><td>+ ขายเงินสด</td><td class="r num">${baht(s.cash)}</td></tr>
     <tr><td>− ค่าใช้จ่าย</td><td class="r num">${baht(s.paid)}</td></tr><tr><th>= ควรมี</th><th class="r num" style="font-size:20px">${baht(s.expected)}</th></tr></table>
     ${D.paidOuts.length?`<div class="small muted">${D.paidOuts.map(p=>hhmm(p.t)+' '+p.note+' '+baht(p.amt)+' บาท').join('<br>')}</div>`:''}
-    ${D.closed?'':`<details><summary>+ บันทึกค่าใช้จ่าย (เช่น ค่าน้ำแข็ง ค่าถุง)</summary><div class="stack" style="margin-top:6px"><div class="grid2"><label class="f">จำนวนเงิน (บาท)<input id="poAmt" type="number" inputmode="numeric"></label><label class="f">รายการ<input id="poNote" type="text" placeholder="ค่าน้ำแข็ง"></label></div><p class="small" id="poErr" style="color:var(--chili);margin:0"></p><button data-act="addPO">บันทึก</button></div></details>`}</div>
+    ${D.closed?'':`<details><summary>+ บันทึกค่าใช้จ่าย (เช่น ค่าน้ำแข็ง ค่าถุง)</summary><div class="stack" style="margin-top:6px"><div id="poRows" class="stack" style="gap:6px">${poRowHtml()}</div><button class="x ghost" data-act="addPORow" style="align-self:flex-start">+ เพิ่มอีกรายการ</button><p class="small" id="poErr" style="color:var(--chili);margin:0"></p><button data-act="addPO">บันทึกค่าใช้จ่าย</button></div></details>`}</div>
   <div class="card stack"><h2>รับของเข้า</h2>
     ${(D.transfers||[]).length?`<div class="small muted">${D.transfers.map(x=>hhmm(x.t)+' หมู'+NAME[x.cut]+' '+(x.grams/1000).toLocaleString('th-TH',{maximumFractionDigits:2})+' กก.').join('<br>')}</div>`:'<p class="small muted" style="margin:0">วันนี้ยังไม่มีรับของเข้า</p>'}
     ${D.closed?'':`<details><summary>+ รับของเข้า</summary><div class="stack" style="margin-top:6px">
@@ -472,6 +472,7 @@ function meatHtml(){if(!D.meatIn||!D.meatLeft)return '';const g=stats().g;
     return `<tr><td>${n}</td><td class="r num">${baht(D.meatIn[k]||0)}</td><td class="r num">${baht(D.meatLeft[k]||0)}</td><td class="r num">${baht(used)}</td><td class="r num">${baht(g[k])}</td><td class="r num ${bad?'diff-bad':'diff-ok'}">${d>0?'+':''}${baht(d)}</td></tr>`}).join('')}</table>
   <p class="small muted" style="margin:0">ต่างเป็นบวก = ใช้เนื้อมากกว่าที่ขายได้ (ตักเกิน ของเสีย หรือหาย)</p>`}
 
+const poRowHtml=()=>`<div class="grid2 porow"><label class="f">รายการ<input class="poNote" type="text" placeholder="ค่าน้ำแข็ง"></label><label class="f">จำนวนเงิน (บาท)<input class="poAmt" type="number" inputmode="numeric"></label></div>`;
 /* ---------- ปิดร้าน ---------- */
 let pendingClose=null;
 function closeConfirmSheet(){const s=stats(),c=pendingClose.counted,d=c-s.expected;
@@ -545,8 +546,12 @@ document.getElementById('v-sum').addEventListener('click',e=>{const a=e.target.d
     if(!rows.length){document.getElementById('trErr').textContent='ใส่น้ำหนักอย่างน้อย 1 ช่อง (กิโลกรัม)';return}
     if(rows.some(r=>r.grams>20000)){document.getElementById('trErr').textContent='เกิน 20 กก. ต่อช่อง ตรวจตัวเลขอีกครั้ง';return}
     D.transfers=(D.transfers||[]).concat(rows);save();render();buzz()}
-  else if(a==='addPO'){const amt=Number(document.getElementById('poAmt').value),note=document.getElementById('poNote').value.trim();
-    if(!(amt>0)||!note){document.getElementById('poErr').textContent='ใส่จำนวนเงินและรายการค่าใช้จ่าย';return}D.paidOuts.push({id:newId(),amt,note,t:Date.now(),_s:false});save();render()}
+  else if(a==='addPORow'){document.getElementById('poRows').insertAdjacentHTML('beforeend',poRowHtml());const ns=document.querySelectorAll('.poNote');ns[ns.length-1].focus()}
+  else if(a==='addPO'){const items=[];let bad=false;
+    document.querySelectorAll('.porow').forEach(r=>{const note=r.querySelector('.poNote').value.trim(),raw=r.querySelector('.poAmt').value,amt=Number(raw);
+      if(!note&&raw==='')return;if(!note||!(amt>0)){bad=true;return}items.push({id:newId(),amt:Math.round(amt),note,t:Date.now(),_s:false})});
+    if(bad||!items.length){document.getElementById('poErr').textContent='ใส่รายการและจำนวนเงินให้ครบทุกบรรทัด';return}
+    D.paidOuts.push(...items);save();render();buzz()}
   else if(a==='closeDay'){const el=document.getElementById('countIn');if(el.value===''||!(Number(el.value)>=0)){document.getElementById('countErr').textContent='ใส่จำนวนเงินที่นับได้';return}
     const ml={};let any=false;MEATS.forEach(([k])=>{const v=gNum('ml-'+k);ml[k]=v;if(v!=null)any=true});
     pendingClose={counted:Math.round(Number(el.value)),meatLeft:any?ml:null};closeConfirmSheet()}
