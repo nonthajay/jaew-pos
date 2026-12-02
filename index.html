@@ -142,7 +142,6 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px;padding-block:6
     <div id="startDay" class="stack" hidden></div>
     <div id="sellMain" class="stack">
     <button class="menu-btn" id="menuJaew"><b>แจ่วหมู</b><span class="num" id="menuPrice">69</span></button>
-    <div class="recvbar" id="recvBar"></div>
     <div class="card" id="cartCard" hidden>
       <div class="row between"><h2>บิล</h2><button class="x ghost" id="clearCart">ล้างบิล</button></div>
       <div id="cartList"></div>
@@ -439,9 +438,6 @@ function readRecv(pfx){const err=document.getElementById(pfx+'Err'),rows=[];
   return rows}
 function recvSummary(){const t=D.transfers||[];if(!t.length)return '';const g={};t.forEach(x=>g[x.cut]=(g[x.cut]||0)+x.grams);
   return MEATS.filter(([k])=>g[k]).map(([k,n])=>n+' '+kgText(g[k])).join(' · ')+' กก.'}
-function renderRecvBar(){const b=document.getElementById('recvBar');const sum=recvSummary();
-  b.className='recvbar'+(sum?'':' empty');
-  b.innerHTML=`<div class="grow">${sum?'รับของวันนี้: '+sum:'วันนี้ยังไม่ได้บันทึกรับของ'}</div><button data-act="recvSheet">+ รับของ</button>`}
 function recvSheet(){openSheet(`<div class="stack"><div class="row between"><h2 style="font-size:18px">รับของเข้า</h2><button class="x" data-act="close">ปิด</button></div>
   <p class="small muted" style="margin:0">ชั่งหมูที่ได้รับเพิ่ม แล้วใส่น้ำหนัก</p>
   ${recvFormHtml('rs')}<button class="primary" data-act="recvSave" style="min-height:56px;font-size:17px">บันทึกรับของ</button></div>`,'รับของเข้า');
@@ -449,7 +445,7 @@ function recvSheet(){openSheet(`<div class="stack"><div class="row between"><h2 
 function openDayNow(rows){if(pendingOf(D))ARCH.push(D);D=blankDay();D.open=true;D.float=startFloat;D.openedAt=Date.now();D.meatIn=null;D.transfers=rows||[];
   if(rows&&rows.length)rows.forEach(r=>r.t=D.openedAt);startStep=1;startFloat=null;cart=[];save();render();buzz()}
 function renderStart(){const box=document.getElementById('startDay'),main=document.getElementById('sellMain');const need=!D.open||!!D.closed;
-  box.hidden=!need;main.hidden=need;if(!need){box.innerHTML='';renderRecvBar();return}
+  box.hidden=!need;main.hidden=need;if(!need){box.innerHTML='';return}
   if(D.closed){box.dataset.step='';box.innerHTML=`<div class="card stack"><h2>ปิดร้านแล้ว</h2>${closedHtml()}</div>`;return}
   if(box.dataset.step===String(startStep)&&box.firstChild)return;box.dataset.step=startStep;
   if(startStep===2){box.innerHTML=`<div class="card stack">${stepsHtml(2)}
@@ -536,7 +532,6 @@ function saveSet(){const msg=document.getElementById('saveMsg');
 
 /* ---------- events ---------- */
 document.getElementById('menuJaew').onclick=optSheet;
-document.getElementById('recvBar').addEventListener('click',e=>{if(e.target.closest('button'))recvSheet()});
 document.getElementById('payBtn').onclick=paySheet;
 document.getElementById('clearCart').onclick=()=>{const old=cart;cart=[];render();toast('ล้างบิลแล้ว',()=>{cart=old;render()})};
 document.getElementById('saveSet').onclick=saveSet;
