@@ -4,38 +4,59 @@
 <title>แจ่วหมู เจ้าของ</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Mitr:wght@500&display=swap">
 <style>
-/* Layout: one column for the owner's phone — live day summary on top, bills, then recent days */
-:root{--bg:#f2f4f1;--surface:#fff;--chip:#e9ede8;--ink:#1b201c;--muted:#59625b;--line:#d9dfd8;--chili:#c4321d;--on-chili:#fff;--herb:#2c7446;--herb-soft:#e3f1e7;--warn:#9a5b00;--warn-soft:#fbefd9;
+/* Layout: back-office for the owner's phone, Loyverse-style — period bar on top, one report per tab, bottom tab bar */
+:root{--bg:#f2f4f1;--surface:#fff;--chip:#e9ede8;--ink:#1b201c;--muted:#59625b;--line:#d9dfd8;--chili:#c4321d;--on-chili:#fff;--chili-soft:#fbe7e3;--herb:#2c7446;--herb-soft:#e3f1e7;--warn:#9a5b00;--warn-soft:#fbefd9;--scrim:rgba(15,20,16,.45);
   --f-body:"IBM Plex Sans Thai",system-ui,sans-serif;--f-num:"Mitr","IBM Plex Sans Thai",system-ui,sans-serif;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#111412;--surface:#1a1e1b;--chip:#242a25;--ink:#edf1ed;--muted:#9ba49d;--line:#2e3530;--chili:#e6553e;--on-chili:#1a0d0a;--herb:#62c085;--herb-soft:#173322;--warn:#e6a644;--warn-soft:#3a2a10;color-scheme:dark}}
+@media (prefers-color-scheme:dark){:root{--bg:#111412;--surface:#1a1e1b;--chip:#242a25;--ink:#edf1ed;--muted:#9ba49d;--line:#2e3530;--chili:#e6553e;--on-chili:#1a0d0a;--chili-soft:#3a1d18;--herb:#62c085;--herb-soft:#173322;--warn:#e6a644;--warn-soft:#3a2a10;--scrim:rgba(0,0,0,.6);color-scheme:dark}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5;padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) calc(32px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
-.wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
-header{display:flex;justify-content:space-between;align-items:center;padding-block:14px 4px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5;padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) calc(84px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+header{display:flex;justify-content:space-between;align-items:center;padding-block:14px 2px}
 h1{font-family:var(--f-num);font-weight:500;font-size:20px;margin:0}
 h2{font-size:15px;font-weight:600;margin:0}
 .num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
-.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.metric{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
-.metric .num{font-size:26px;display:block}
-.small{font-size:13px}.muted{color:var(--muted)}
-.pill{font-size:12px;padding:3px 10px;border-radius:999px;background:var(--chip);color:var(--muted)}
+.small{font-size:13px}.muted{color:var(--muted)}.good{color:var(--herb)}.bad{color:var(--chili)}
+.pill{font-size:12px;padding:3px 10px;border-radius:999px;background:var(--chip);color:var(--muted);white-space:nowrap}
 .pill.ok{background:var(--herb-soft);color:var(--herb)}.pill.warn{background:var(--warn-soft);color:var(--warn)}
-table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;border-top:1px solid var(--line);text-align:left}.r{text-align:right}
-input,button{font:inherit;color:inherit}
-input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);min-height:44px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 4px;border-top:1px solid var(--line);text-align:left}.r{text-align:right}
+input,button,select{font:inherit;color:inherit}
+input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);min-height:44px}
 button{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
 .primary{background:var(--chili);border-color:var(--chili);color:var(--on-chili);font-weight:600}
 .tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:6px;background:var(--warn-soft);color:var(--warn);margin-right:4px}
-.good{color:var(--herb)}.bad{color:var(--chili)}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-summary{cursor:pointer;font-weight:600;font-size:15px}
 label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+summary{cursor:pointer;font-weight:600;font-size:15px}
 [hidden]{display:none!important}
+/* period bar */
+.period{display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px}
+.period button.arrow{min-width:44px;padding:0;border:0;font-size:20px;background:transparent}
+.period .lbl{flex:1;text-align:center;font-weight:600;font-size:14px;line-height:1.3}
+.presets{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.presets button{min-height:36px;padding:4px 12px;border-radius:999px;white-space:nowrap;font-size:14px}
+.presets button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+/* KPI tiles (tap to switch chart) */
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left;min-height:0}
+.kpi.on{border:2px solid var(--chili)}
+.kpi .k{font-size:13px;color:var(--muted)}.kpi .v{font-family:var(--f-num);font-size:24px;display:block;line-height:1.25}
+.kpi .d{font-size:12px}
+.chart svg{width:100%;height:auto;display:block}
+/* list rows */
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.list>button{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;padding:10px 2px;min-height:52px}
+.list>button:first-child{border-top:0}
+/* bottom tabs */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--surface);border-top:1px solid var(--line);padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);z-index:6}
+nav.tabs button{flex:1;border:0;border-radius:0;background:transparent;min-height:62px;font-size:12px;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 0}
+nav.tabs button[aria-current="page"]{color:var(--chili);font-weight:600}
+/* sheet */
+.scrim{position:fixed;inset:0;background:var(--scrim);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--surface);width:100%;max-width:640px;border-radius:18px 18px 0 0;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));max-height:88vh;overflow-y:auto}
 </style></head>
 <body><div class="wrap">
-  <header><h1>แจ่วหมู · เจ้าของ</h1><div style="display:flex;gap:8px;align-items:center"><span class="pill" id="live">กำลังเชื่อมต่อ</span><button id="repBtn" hidden style="min-height:36px;padding:6px 12px">รายงาน</button></div></header>
+  <header><h1>แจ่วหมู · เจ้าของ</h1><span class="pill" id="live">กำลังเชื่อมต่อ</span></header>
 
   <form class="card" id="loginForm" hidden>
     <h2>ล็อกอินเจ้าของร้าน</h2>
@@ -45,70 +66,67 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute
     <button class="primary" type="submit">ล็อกอิน</button>
   </form>
 
-  <div id="report" hidden>
-    <div class="wrap" style="padding:0">
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center"><h2>รายงาน</h2><button id="repBack" style="min-height:36px;padding:6px 12px">กลับ</button></div>
-        <div class="g3" id="rangeBtns" style="grid-template-columns:repeat(4,minmax(0,1fr))">
-          <button data-r="7">7 วัน</button><button data-r="14">14 วัน</button><button data-r="month">เดือนนี้</button><button data-r="custom">เลือกเอง</button></div>
-        <div class="g3" id="customRange" hidden style="grid-template-columns:1fr 1fr auto;align-items:end"><label>ตั้งแต่<input id="rFrom" type="date"></label><label>ถึง<input id="rTo" type="date"></label><button class="primary" id="rGo">ดู</button></div>
-        <p class="small muted" id="rLabel" style="margin:0"></p>
-      </div>
-      <div id="repBody"></div>
+  <div id="app" class="wrap" style="padding:0" hidden>
+    <div id="periodBox" class="wrap" style="padding:0;gap:8px">
+      <div class="presets" id="presets"><button data-p="today">วันนี้</button><button data-p="week">7 วัน</button><button data-p="month">เดือนนี้</button><button data-p="lastmonth">เดือนที่แล้ว</button><button data-p="custom">เลือกเอง</button></div>
+      <div class="period"><button class="arrow" id="prev" aria-label="ช่วงก่อนหน้า">‹</button><div class="lbl" id="plabel"></div><button class="arrow" id="next" aria-label="ช่วงถัดไป">›</button></div>
+      <div class="g3" id="customBox" hidden style="grid-template-columns:1fr 1fr auto;align-items:end"><label>ตั้งแต่<input id="cFrom" type="date"></label><label>ถึง<input id="cTo" type="date"></label><button class="primary" id="cGo">ดู</button></div>
     </div>
-  </div>
 
-  <div id="dash" hidden>
-    <div class="wrap" style="padding:0">
-      <div class="card" style="flex-direction:row;justify-content:space-between;align-items:center"><div><h2 id="dayTitle">วันนี้</h2><div class="small muted" id="daySub"></div></div><span class="pill" id="dayState"></span></div>
-      <div class="grid2">
-        <div class="metric"><span class="small muted">ขายแล้ว</span><span class="num" id="mBowls">0</span></div>
-        <div class="metric"><span class="small muted">ยอดขาย (บาท)</span><span class="num" id="mRev">0</span></div>
-        <div class="metric"><span class="small muted">เงินสด</span><span class="num" id="mCash">0</span></div>
-        <div class="metric"><span class="small muted">QR</span><span class="num" id="mQr">0</span></div>
-      </div>
-      <div class="card"><h2>เงินสดที่ควรอยู่กับคนขาย</h2><table id="cashTbl"></table></div>
-      <div class="card"><div style="display:flex;justify-content:space-between"><h2>บิลล่าสุด</h2><span class="small muted" id="waitTxt"></span></div><div id="bills"></div></div>
-      <div class="card"><h2>ต้นทุนและกำไรวันนี้</h2><table id="meatTbl"></table></div>
-      <div class="card"><h2>ลูกค้าสั่งอะไรบ่อย</h2><div id="topOpts"></div></div>
-      <div class="card" id="stockCard"><h2>สต็อกหมู (กรัม)</h2>
-        <div id="stockBody"><p class="small muted" style="margin:0">กำลังโหลด…</p></div>
-        <details><summary>+ รับหมูเข้าสต็อก</summary>
-          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
-            <div class="g3"><label>สันคอ<input id="in_neck" type="number" inputmode="numeric" placeholder="กรัม"></label><label>สามชั้น<input id="in_belly" type="number" inputmode="numeric" placeholder="กรัม"></label><label>ตับ<input id="in_liver" type="number" inputmode="numeric" placeholder="กรัม"></label></div>
-            <label>หมายเหตุ<input id="in_note" type="text" placeholder="ซื้อแม็คโคร"></label>
-            <button class="primary" id="inSave">บันทึกรับเข้า</button><p class="small" id="inMsg" style="margin:0"></p>
-          </div></details>
-        <details><summary>+ นับสต็อกจริง / ปรับยอด</summary>
-          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
-            <p class="small muted" style="margin:0">ชั่งหมูที่มีอยู่จริงทั้งหมด ระบบจะปรับยอดให้ตรง และบอกว่าหายไปเท่าไร คิดเป็นเงินเท่าไร</p>
-            <div class="g3"><label>สันคอ<input id="ct_neck" type="number" inputmode="numeric" placeholder="กรัม"></label><label>สามชั้น<input id="ct_belly" type="number" inputmode="numeric" placeholder="กรัม"></label><label>ตับ<input id="ct_liver" type="number" inputmode="numeric" placeholder="กรัม"></label></div>
-            <button id="ctCheck">ดูผลก่อนบันทึก</button><div id="ctPreview"></div>
-          </div></details>
-      </div>
-      <div class="card"><h2>ย้อนหลัง 14 วันขาย (เงินขาด/เกิน ±20 บาทถือว่าปกติ)</h2><table id="hist"></table></div>
-      <details class="card" id="setCard"><summary>ตั้งค่าร้าน (ราคา กรัม ต้นทุน)</summary>
-        <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
-          <div class="small muted">ราคา (บาท)</div>
-          <div class="g3"><label>ชามปกติ<input id="s_price" type="number" inputmode="numeric"></label><label>พิเศษ +<input id="s_extra" type="number" inputmode="numeric"></label><label>เพิ่มเนื้อ +<input id="s_addon" type="number" inputmode="numeric"></label></div>
-          <div class="small muted">กรัมต่อชามปกติ</div>
-          <div class="g3"><label>สันคอ<input id="s_g_neck" type="number" inputmode="numeric"></label><label>สามชั้น<input id="s_g_belly" type="number" inputmode="numeric"></label><label>ตับ<input id="s_g_liver" type="number" inputmode="numeric"></label></div>
-          <div class="small muted">กรัมเมื่อกดเพิ่มเนื้อ 1 ครั้ง</div>
-          <div class="g3"><label>สันคอ<input id="s_a_neck" type="number" inputmode="numeric"></label><label>สามชั้น<input id="s_a_belly" type="number" inputmode="numeric"></label><label>ตับ<input id="s_a_liver" type="number" inputmode="numeric"></label></div>
-          <div class="small muted">ราคาเนื้อ (บาท/กก.)</div>
-          <div class="g3"><label>สันคอ<input id="s_k_neck" type="number" inputmode="numeric"></label><label>สามชั้น<input id="s_k_belly" type="number" inputmode="numeric"></label><label>ตับ<input id="s_k_liver" type="number" inputmode="numeric"></label></div>
-          <div class="small muted">ค่าที่และค่าแรง (บาท/วันขาย) ใช้คิดกำไรสุทธิในรายงาน</div>
-          <div class="g3" style="grid-template-columns:repeat(4,minmax(0,1fr))"><label>ค่าที่ พฤหัส<input id="s_rent_thu" type="number" inputmode="numeric"></label><label>ค่าที่ อาทิตย์<input id="s_rent_sun" type="number" inputmode="numeric"></label><label>ค่าที่ วันอื่น<input id="s_rent_other" type="number" inputmode="numeric"></label><label>ค่าแรง<input id="s_wage" type="number" inputmode="numeric"></label></div>
-          <div class="g3"><label style="grid-column:span 2">ต้นทุนอื่นต่อชาม (บาท)<input id="s_other" type="number" inputmode="numeric"></label><label>บัตรคิว (ใบ)<input id="s_cards" type="number" inputmode="numeric"></label></div>
-          <button class="primary" id="saveSet">บันทึกการตั้งค่า</button>
-          <p class="small" id="setMsg" style="margin:0" aria-live="polite"></p>
-          <p class="small muted" style="margin:0">เครื่องร้านจะได้ค่าใหม่ภายใน 1 นาทีเมื่อมีเน็ต บิลที่ขายไปแล้วยังใช้ราคาเดิม</p>
-        </div>
-      </details>
+    <!-- ภาพรวม -->
+    <section id="t-sum" class="wrap" style="padding:0"></section>
+    <!-- ใบเสร็จ -->
+    <section id="t-bills" class="wrap" style="padding:0" hidden></section>
+    <!-- เงินสด -->
+    <section id="t-cash" class="wrap" style="padding:0" hidden></section>
+    <!-- สต็อก -->
+    <section id="t-stock" class="wrap" style="padding:0" hidden>
+      <div class="card"><h2>สต็อกหมู (กรัม)</h2><div id="stockBody"><p class="small muted" style="margin:0">กำลังโหลด…</p></div></div>
+      <div class="card"><details><summary>+ รับหมูเข้าสต็อก</summary>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+          <div class="g3"><label>สันคอ<input id="in_neck" type="number" inputmode="numeric" placeholder="กรัม"></label><label>สามชั้น<input id="in_belly" type="number" inputmode="numeric" placeholder="กรัม"></label><label>ตับ<input id="in_liver" type="number" inputmode="numeric" placeholder="กรัม"></label></div>
+          <label>หมายเหตุ<input id="in_note" type="text" placeholder="ซื้อแม็คโคร"></label>
+          <button class="primary" id="inSave">บันทึกรับเข้า</button><p class="small" id="inMsg" style="margin:0"></p>
+        </div></details></div>
+      <div class="card"><details><summary>+ นับสต็อกจริง / ปรับยอด</summary>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+          <p class="small muted" style="margin:0">ชั่งหมูที่มีอยู่จริงทั้งหมด ระบบปรับยอดให้ตรง และบอกว่าหายไปกี่กรัม คิดเป็นกี่บาท</p>
+          <div class="g3"><label>สันคอ<input id="ct_neck" type="number" inputmode="numeric" placeholder="กรัม"></label><label>สามชั้น<input id="ct_belly" type="number" inputmode="numeric" placeholder="กรัม"></label><label>ตับ<input id="ct_liver" type="number" inputmode="numeric" placeholder="กรัม"></label></div>
+          <button id="ctCheck">ดูผลก่อนบันทึก</button><div id="ctPreview"></div>
+        </div></details></div>
+    </section>
+    <!-- ตั้งค่า -->
+    <section id="t-set" class="wrap" style="padding:0" hidden>
+      <div class="card"><h2>ราคา (บาท)</h2>
+        <div class="g3"><label>ชามปกติ<input id="s_price" type="number" inputmode="numeric"></label><label>พิเศษ +<input id="s_extra" type="number" inputmode="numeric"></label><label>เพิ่มเนื้อ +<input id="s_addon" type="number" inputmode="numeric"></label></div></div>
+      <div class="card"><h2>กรัมต่อชาม</h2>
+        <div class="small muted">ชามปกติ</div>
+        <div class="g3"><label>สันคอ<input id="s_g_neck" type="number" inputmode="numeric"></label><label>สามชั้น<input id="s_g_belly" type="number" inputmode="numeric"></label><label>ตับ<input id="s_g_liver" type="number" inputmode="numeric"></label></div>
+        <div class="small muted">เมื่อกดเพิ่มเนื้อ 1 ครั้ง</div>
+        <div class="g3"><label>สันคอ<input id="s_a_neck" type="number" inputmode="numeric"></label><label>สามชั้น<input id="s_a_belly" type="number" inputmode="numeric"></label><label>ตับ<input id="s_a_liver" type="number" inputmode="numeric"></label></div></div>
+      <div class="card"><h2>ต้นทุน</h2>
+        <div class="small muted">ราคาหมู (บาท/กก.)</div>
+        <div class="g3"><label>สันคอ<input id="s_k_neck" type="number" inputmode="numeric"></label><label>สามชั้น<input id="s_k_belly" type="number" inputmode="numeric"></label><label>ตับ<input id="s_k_liver" type="number" inputmode="numeric"></label></div>
+        <label>ต้นทุนอื่นต่อชาม (ชาม ฝา ผัก ซุป ฯลฯ)<input id="s_other" type="number" inputmode="numeric"></label>
+        <div class="small muted">ค่าที่และค่าแรงต่อวันขาย</div>
+        <div class="g3" style="grid-template-columns:repeat(4,minmax(0,1fr))"><label>ที่ พฤหัส<input id="s_rent_thu" type="number" inputmode="numeric"></label><label>ที่ อาทิตย์<input id="s_rent_sun" type="number" inputmode="numeric"></label><label>ที่ วันอื่น<input id="s_rent_other" type="number" inputmode="numeric"></label><label>ค่าแรง<input id="s_wage" type="number" inputmode="numeric"></label></div></div>
+      <div class="card"><h2>ร้าน</h2><label>บัตรคิว (ใบ)<input id="s_cards" type="number" inputmode="numeric"></label></div>
+      <button class="primary" id="saveSet">บันทึกการตั้งค่า</button>
+      <p class="small" id="setMsg" style="margin:0" aria-live="polite"></p>
+      <p class="small muted" style="margin:0">เครื่องร้านได้ค่าใหม่ภายใน 1 นาทีเมื่อมีเน็ต บิลที่ขายไปแล้วใช้ราคาเดิม</p>
       <button id="out">ออกจากระบบ</button>
-    </div>
+    </section>
   </div>
 </div>
+
+<nav class="tabs" id="tabs" hidden aria-label="เมนูเจ้าของ">
+  <button data-t="sum" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>ภาพรวม</button>
+  <button data-t="bills"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6M9 15h4"/></svg>ใบเสร็จ</button>
+  <button data-t="cash"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></svg>เงินสด</button>
+  <button data-t="stock"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10"/></svg>สต็อก</button>
+  <button data-t="set"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>ตั้งค่า</button>
+</nav>
+<div class="scrim" id="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="supabase-config.js"></script>
@@ -117,169 +135,187 @@ const $=id=>document.getElementById(id);
 const SB=window.supabase.createClient(JAEW_SUPABASE.url,JAEW_SUPABASE.publishableKey,{auth:{persistSession:true,autoRefreshToken:true}});
 const MEATS=[['neck','สันคอ'],['belly','สามชั้น'],['liver','ตับ']];
 const baht=n=>Math.round(n||0).toLocaleString('th-TH');
-const dt=t=>new Date(t).toLocaleDateString('th-TH',{weekday:'short',day:'numeric',month:'short'});
-const hm=t=>t?new Date(t).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}):'';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let S={kg:{neck:181,belly:185,liver:116},other:15,rentThu:200,rentSun:250,rentOther:0,wage:400},timer=null,channel=null;
+const dshort=t=>new Date(t).toLocaleDateString('th-TH',{weekday:'short',day:'numeric',month:'short'});
+const dlong=t=>new Date(t).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'});
+const hm=t=>t?new Date(t).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}):'';
+const ymd=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+let S={price:69,extra:20,addon:10,grams:{neck:40,belly:25,liver:21},addG:{neck:20,belly:20,liver:30},kg:{neck:181,belly:185,liver:116},other:15,cards:10,rentThu:200,rentSun:250,rentOther:0,wage:400};
+let tab='sum',P={preset:'today',from:null,to:null},DATA=null,KPI='rev',timer=null,channel=null;
 
 function tags(o){if(!o)return[];const t=[];MEATS.forEach(([k,n])=>{if(o.meat&&!o.meat[k])t.push('ไม่'+n)});if(o.noVeg)t.push('ไม่ผัก');if(o.sep)t.push('แยกน้ำ');if(o.extra)t.push('พิเศษ');
   MEATS.forEach(([k,n])=>{if(o.add&&o.add[k])t.push('+'+n)});return t}
-const bowlsOf=os=>os.filter(o=>o.status!=='void'&&o.pay!=='free').reduce((a,o)=>a+o.lines.reduce((b,l)=>b+l.qty,0),0);
-const freeOf=os=>os.filter(o=>o.status!=='void'&&o.pay==='free').reduce((a,o)=>a+o.lines.reduce((b,l)=>b+l.qty,0),0);
-const payLabel=o=>o.pay==='cash'?'เงินสด':o.pay==='qr'?'QR':'ฟรี'+(o.note?': '+esc(o.note):'');
+const payLabel=o=>o.pay==='cash'?'เงินสด':o.pay==='qr'?'QR':'ฟรี'+(o.note?' · '+esc(o.note):'');
+const rentOf=t=>{const w=new Date(t).getDay();return w===4?(S.rentThu??0):w===0?(S.rentSun??0):(S.rentOther??0)};
 
-async function load(){
-  const [{data:set},{data:days,error}]=await Promise.all([SB.from('settings').select('data').eq('id',1).maybeSingle(),SB.from('days').select('*').order('opened_at',{ascending:false}).limit(14)]);
-  if(error){$('live').textContent='โหลดไม่สำเร็จ';$('live').className='pill warn';return}
-  if(set&&set.data)S=Object.assign(S,set.data);fillSettings();
-  loadStock(days);
-  if(!days||!days.length){$('dayTitle').textContent='ยังไม่มีข้อมูลการขาย';$('daySub').textContent='เปิดร้านในแอปขายแล้ว ยอดจะขึ้นที่นี่';return}
-  const ids=days.map(d=>d.id);
-  const [{data:orders},{data:pos}]=await Promise.all([SB.from('orders').select('*').in('day_id',ids).order('created_at',{ascending:false}),SB.from('paid_outs').select('*').eq('day_id',days[0].id)]);
-  const d=days[0],os=(orders||[]).filter(o=>o.day_id===d.id),ok=os.filter(o=>o.status!=='void');
-  const cash=ok.filter(o=>o.pay==='cash').reduce((a,o)=>a+o.total,0),qr=ok.filter(o=>o.pay==='qr').reduce((a,o)=>a+o.total,0);
-  const paid=(pos||[]).reduce((a,p)=>a+p.amount,0),expected=d.float_baht+cash-paid;
-  $('dayTitle').textContent=dt(d.opened_at);$('daySub').textContent='เปิดร้าน '+hm(d.opened_at)+(d.closed_at?' · ปิด '+hm(d.closed_at):'');
-  $('dayState').textContent=d.closed_at?'ปิดร้านแล้ว':'กำลังขาย';$('dayState').className='pill '+(d.closed_at?'':'ok');
-  $('mBowls').textContent=bowlsOf(os)+' ชาม'+(freeOf(os)?' + ฟรี '+freeOf(os):'');$('mRev').textContent=baht(cash+qr);$('mCash').textContent=baht(cash);$('mQr').textContent=baht(qr);
-  let ct=`<tr><td>เงินทอนตั้งต้น</td><td class="r num">${baht(d.float_baht)}</td></tr><tr><td>+ ขายเงินสด</td><td class="r num">${baht(cash)}</td></tr><tr><td>− จ่ายออก${(pos||[]).length?' ('+pos.map(p=>esc(p.note)).join(', ')+')':''}</td><td class="r num">${baht(paid)}</td></tr><tr><th>= ควรมี</th><th class="r num">${baht(expected)}</th></tr>`;
-  if(d.closed_at)ct+=`<tr><td>นับได้จริง</td><td class="r num">${baht(d.counted)}</td></tr><tr><th>${d.diff===0?'ตรงพอดี':d.diff>0?'เงินเกิน':'เงินขาด'}</th><th class="r num ${Math.abs(d.diff)<=20?'good':'bad'}">${d.diff>0?'+':''}${baht(d.diff)}</th></tr>`;
-  $('cashTbl').innerHTML=ct;
-  const g={neck:0,belly:0,liver:0};let mc=0,n=0;ok.forEach(o=>o.lines.forEach(l=>{MEATS.forEach(([k])=>{g[k]+=(l.g[k]||0)*l.qty;mc+=(l.g[k]||0)*l.qty*(S.kg[k]||0)/1000});n+=l.qty}));
-  $('meatTbl').innerHTML=MEATS.map(([k,nm])=>`<tr><td>${nm}</td><td class="r num">${baht(g[k])} g</td></tr>`).join('')+`<tr><td>ต้นทุนเนื้อ</td><td class="r num">${baht(mc)}</td></tr><tr><td>ต้นทุนอื่น (${S.other} บาท/ชาม)</td><td class="r num">${baht(S.other*n)}</td></tr><tr><th>กำไรก่อนค่าที่และค่าแรง</th><th class="r num">${baht(cash+qr-mc-S.other*n)}</th></tr>`+(d.meat_in&&d.meat_left?'<tr><th>เนื้อ (g)</th><th class="r">เอามา / เหลือ / ใช้จริง / ควรใช้ / ต่าง</th></tr>'+MEATS.map(([k,nm])=>{const used=(d.meat_in[k]||0)-(d.meat_left[k]||0),df=used-g[k],bad=Math.abs(df)>Math.max(50,g[k]*0.1);return `<tr><td>${nm}</td><td class="r num">${baht(d.meat_in[k])} / ${baht(d.meat_left[k])} / ${baht(used)} / ${baht(g[k])} / <span class="${bad?'bad':'good'}">${df>0?'+':''}${baht(df)}</span></td></tr>`}).join(''):'');
-  const w=os.filter(o=>o.status==='waiting').length;$('waitTxt').textContent=w?'รอตัก '+w+' คิว':'';
-  const cnt={};ok.forEach(o=>o.lines.forEach(l=>tags(l.opt).forEach(t=>cnt[t]=(cnt[t]||0)+l.qty)));const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);
-  const sv=ok.filter(o=>o.status==='served'&&o.served_at&&o.pay!=='free');const wait=sv.length?sv.reduce((a,o)=>a+(new Date(o.served_at)-new Date(o.created_at)),0)/sv.length/60000:null;
-  $('topOpts').innerHTML=(top.length?top.map(([t,n])=>`<div style="display:flex;justify-content:space-between;padding:4px 0"><span class="tag">${esc(t)}</span><span class="num">${n} ชาม</span></div>`).join(''):'<p class="small muted" style="margin:0">ยังไม่มีคนสั่งแบบพิเศษ</p>')
-    +(wait!=null?`<p class="small muted" style="margin:6px 0 0">ลูกค้ารอคิวเฉลี่ย ${wait.toFixed(1)} นาที</p>`:'');
-  $('bills').innerHTML=os.slice(0,10).map(o=>`<div style="border-top:1px solid var(--line);padding:8px 0"><div style="display:flex;justify-content:space-between"><span class="small muted">บิล ${o.bill_no} · ${hm(o.created_at)} · ${payLabel(o)}${o.status==='void'?' · <b class="bad">ยกเลิก: '+esc(o.void_reason)+'</b>':o.status==='waiting'?' · รอตัก':''}</span><span class="num">${baht(o.total)}</span></div>${o.lines.map(l=>`<div class="small">แจ่วหมู × ${l.qty} ${tags(l.opt).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>`).join('')}</div>`).join('')||'<p class="small muted" style="margin:0">ยังไม่มีบิล</p>';
-  $('hist').innerHTML='<tr><th>วัน</th><th class="r">ชาม</th><th class="r">ยอดขาย</th><th class="r">เงินขาด/เกิน</th></tr>'+days.map(x=>{const xs=(orders||[]).filter(o=>o.day_id===x.id);const rev=xs.filter(o=>o.status!=='void').reduce((a,o)=>a+o.total,0);
-    return `<tr><td>${dt(x.opened_at)}</td><td class="r num">${bowlsOf(xs)}</td><td class="r num">${baht(rev)}</td><td class="r num ${x.closed_at?(Math.abs(x.diff)<=20?'good':'bad'):''}">${x.closed_at?(x.diff>0?'+':'')+baht(x.diff):'—'}</td></tr>`}).join('');
-  $('live').textContent='อัปเดตสด · '+hm(Date.now());$('live').className='pill ok';
-}
+/* ---------- ช่วงเวลา (แบบ Loyverse: ปุ่มลัด + ‹ › เลื่อนช่วง) ---------- */
+function setPreset(p){P.preset=p;const now=new Date();let f=new Date(now),t=new Date(now);
+  if(p==='today'){}else if(p==='week'){f.setDate(f.getDate()-6)}else if(p==='month'){f=new Date(now.getFullYear(),now.getMonth(),1)}
+  else if(p==='lastmonth'){f=new Date(now.getFullYear(),now.getMonth()-1,1);t=new Date(now.getFullYear(),now.getMonth(),0)}
+  else if(p==='custom'){if(!$('cFrom').value){$('cFrom').value=ymd(Date.now()-13*864e5);$('cTo').value=ymd(Date.now())}f=new Date($('cFrom').value+'T00:00:00');t=new Date($('cTo').value+'T00:00:00')}
+  f.setHours(0,0,0,0);t.setHours(23,59,59,999);P.from=f;P.to=t;drawPeriod();refresh()}
+function shift(dir){if(P.preset==='month'||P.preset==='lastmonth'){const f=new Date(P.from.getFullYear(),P.from.getMonth()+dir,1),t=new Date(f.getFullYear(),f.getMonth()+1,0,23,59,59,999);P.from=f;P.to=t}
+  else{const len=Math.round((P.to-P.from)/864e5);P.from=new Date(+P.from+dir*len*864e5);P.to=new Date(+P.to+dir*len*864e5)}P.preset='shifted';drawPeriod();refresh()}
+function drawPeriod(){document.querySelectorAll('#presets button').forEach(b=>b.className=b.dataset.p===P.preset?'on':'');$('customBox').hidden=P.preset!=='custom';
+  const same=ymd(P.from)===ymd(P.to);$('plabel').innerHTML=same?dshort(P.from)+(ymd(P.from)===ymd(Date.now())?' (วันนี้)':''):dlong(P.from)+' – '+dlong(P.to);
+  $('next').disabled=P.to>=new Date(new Date().setHours(23,59,59,0));$('next').style.opacity=$('next').disabled?.3:1}
 
-const SETF={s_price:['price'],s_extra:['extra'],s_addon:['addon'],s_g_neck:['grams','neck'],s_g_belly:['grams','belly'],s_g_liver:['grams','liver'],
-  s_a_neck:['addG','neck'],s_a_belly:['addG','belly'],s_a_liver:['addG','liver'],s_k_neck:['kg','neck'],s_k_belly:['kg','belly'],s_k_liver:['kg','liver'],s_other:['other'],s_cards:['cards'],s_rent_thu:['rentThu'],s_rent_sun:['rentSun'],s_rent_other:['rentOther'],s_wage:['wage']};
-let setFilled=false;
-function fillSettings(){if(setFilled)return;Object.entries(SETF).forEach(([id,p])=>{const v=p.length>1?(S[p[0]]||{})[p[1]]:S[p[0]];if(v!=null)$(id).value=v});setFilled=true}
-$('saveSet').onclick=async()=>{const msg=$('setMsg');const next=JSON.parse(JSON.stringify(S));let bad='';
-  Object.entries(SETF).forEach(([id,p])=>{const raw=$(id).value;const n=Number(raw);if(raw===''||!(n>=0)){bad=bad||$(id).parentElement.firstChild.textContent.trim();return}
-    if(p.length>1){next[p[0]]=next[p[0]]||{};next[p[0]][p[1]]=n}else next[p[0]]=n});
-  if(bad){msg.className='small bad';msg.textContent='กรอกให้ครบเป็นตัวเลข (ช่อง '+bad+')';return}
-  if(next.cards<1){msg.className='small bad';msg.textContent='บัตรคิวต้องมีอย่างน้อย 1 ใบ';return}
-  msg.className='small muted';msg.textContent='กำลังบันทึก…';
-  const {data:cur}=await SB.from('settings').select('data').eq('id',1).maybeSingle();
-  const {error}=await SB.from('settings').upsert({id:1,data:Object.assign({},(cur&&cur.data)||{},next)});
-  if(error){msg.className='small bad';msg.textContent='บันทึกไม่สำเร็จ: '+error.message;return}
-  S=next;msg.className='small good';msg.textContent='บันทึกแล้ว';load()};
+/* ---------- ดึงข้อมูลช่วง + ช่วงก่อนหน้า (ไว้เทียบ %) ---------- */
+async function fetchRange(from,to){const {data:days,error}=await SB.from('days').select('*').gte('opened_at',from.toISOString()).lte('opened_at',to.toISOString()).order('opened_at');
+  if(error)throw error;const ids=(days||[]).map(d=>d.id);if(!ids.length)return{days:[],orders:[],pos:[]};
+  const [{data:orders},{data:pos}]=await Promise.all([SB.from('orders').select('*').in('day_id',ids).order('created_at',{ascending:false}),SB.from('paid_outs').select('*').in('day_id',ids)]);
+  return{days:days||[],orders:orders||[],pos:pos||[]}}
+function calc(R){const rows=R.days.map(d=>{const os=R.orders.filter(o=>o.day_id===d.id&&o.status!=='void');let bowls=0,free=0,meat=0;const g={neck:0,belly:0,liver:0};
+    os.forEach(o=>o.lines.forEach(l=>{if(o.pay==='free')free+=l.qty;else bowls+=l.qty;MEATS.forEach(([k])=>{const gg=(l.g[k]||0)*l.qty;g[k]+=gg;meat+=gg*(S.kg[k]||0)/1000})}));
+    const cash=os.filter(o=>o.pay==='cash').reduce((a,o)=>a+o.total,0),qr=os.filter(o=>o.pay==='qr').reduce((a,o)=>a+o.total,0),rev=cash+qr;
+    const other=(bowls+free)*(S.other||0),rent=rentOf(d.opened_at),wage=S.wage||0,paid=R.pos.filter(p=>p.day_id===d.id).reduce((a,p)=>a+p.amount,0);
+    return{d,bowls,free,cash,qr,rev,meat,other,rent,wage,paid,profit:rev-meat-other-rent-wage,expected:d.float_baht+cash-paid,diff:d.closed_at?d.diff:null,g,bills:os.filter(o=>o.pay!=='free').length,voids:R.orders.filter(o=>o.day_id===d.id&&o.status==='void').length}});
+  const T={bowls:0,free:0,cash:0,qr:0,rev:0,meat:0,other:0,rent:0,wage:0,paid:0,profit:0,short:0,over:0,bills:0,g:{neck:0,belly:0,liver:0}};
+  rows.forEach(r=>{['bowls','free','cash','qr','rev','meat','other','rent','wage','paid','profit','bills'].forEach(k=>T[k]+=r[k]);MEATS.forEach(([k])=>T.g[k]+=r.g[k]);if(r.diff!=null){if(r.diff<0)T.short+=-r.diff;else T.over+=r.diff}});
+  return{rows,T}}
+async function refresh(){if(!P.from)return;$('live').textContent='กำลังโหลด…';$('live').className='pill';
+  try{const len=P.to-P.from,pf=new Date(+P.from-len-1),pt=new Date(+P.from-1);
+    const [{data:set},cur,prev]=await Promise.all([SB.from('settings').select('data').eq('id',1).maybeSingle(),fetchRange(P.from,P.to),fetchRange(pf,pt)]);
+    if(set&&set.data)S=Object.assign(S,set.data);
+    DATA={R:cur,C:calc(cur),PC:calc(prev)};render();
+    $('live').textContent='อัปเดตสด · '+hm(Date.now());$('live').className='pill ok'}
+  catch(e){$('live').textContent='โหลดไม่สำเร็จ';$('live').className='pill warn'}}
+function render(){if(tab==='sum')renderSum();else if(tab==='bills')renderBills();else if(tab==='cash')renderCash();else if(tab==='stock')loadStock();else if(tab==='set')fillSettings()}
+
+/* ---------- ภาพรวม ---------- */
+const KPIS=[['rev','ยอดขาย (บาท)',T=>T.rev],['bowls','ชามที่ขาย',T=>T.bowls],['profit','กำไรสุทธิ',T=>T.profit],['bills','จำนวนบิล',T=>T.bills]];
+function pct(a,b){if(!b)return a?'<span class="d muted">ช่วงก่อนไม่มีขาย</span>':'';const p=(a-b)/Math.abs(b)*100;return `<span class="d ${p>=0?'good':'bad'}">${p>=0?'▲':'▼'} ${Math.abs(p).toFixed(0)}% จากช่วงก่อน</span>`}
+function chartSvg(rows,key){if(!rows.length)return '';const vals=rows.map(r=>key==='bowls'?r.bowls:key==='profit'?r.profit:key==='bills'?r.bills:r.rev);
+  const W=600,H=220,pad=40,max=Math.max(1,...vals.map(Math.abs)),neg=vals.some(v=>v<0),zero=neg?H/2:H-pad,bw=Math.min(56,(W-20)/rows.length*0.62),step=(W-20)/rows.length;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="กราฟรายวัน"><line x1="10" x2="${W-10}" y1="${zero}" y2="${zero}" stroke="var(--line)"/>`+rows.map((r,i)=>{const v=vals[i],h=Math.abs(v)/max*(neg?H/2-pad:H-pad*2),x=10+i*step+(step-bw)/2,y=v>=0?zero-h:zero;
+    return `<rect x="${x}" y="${y}" width="${bw}" height="${Math.max(h,1)}" rx="4" fill="${v<0?'var(--chili)':'var(--herb)'}" opacity=".85"/><text x="${x+bw/2}" y="${v>=0?y-8:y+h+24}" text-anchor="middle" font-size="22" fill="var(--ink)" font-family="Mitr">${baht(v)}</text>`+
+      (rows.length<=14?`<text x="${x+bw/2}" y="${H-8}" text-anchor="middle" font-size="20" fill="var(--muted)">${new Date(r.d.opened_at).getDate()}/${new Date(r.d.opened_at).getMonth()+1}</text>`:'')}).join('')+'</svg>'}
+function renderSum(){const {rows,T}=DATA.C,PT=DATA.PC.T,el=$('t-sum');
+  if(!rows.length){el.innerHTML='<div class="card muted">ไม่มีวันขายในช่วงนี้ ลองเลือกช่วงอื่น หรือเปิดร้านในแอปขาย</div>';return}
+  const open=rows.find(r=>!r.d.closed_at);const cnt={};DATA.R.orders.filter(o=>o.status!=='void').forEach(o=>o.lines.forEach(l=>tags(l.opt).forEach(t=>cnt[t]=(cnt[t]||0)+l.qty)));const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  el.innerHTML=`${open?`<div class="card" style="flex-direction:row;justify-content:space-between;align-items:center"><div><b>กำลังขาย</b><div class="small muted">เปิด ${hm(open.d.opened_at)} · ${open.bowls} ชาม · ${baht(open.rev)} บาท</div></div><span class="pill ok">เปิดร้าน</span></div>`:''}
+    <div class="kpis">${KPIS.map(([k,n,f])=>`<button class="kpi ${KPI===k?'on':''}" data-kpi="${k}"><span class="k">${n}</span><span class="v ${k==='profit'&&f(T)<0?'bad':''}">${baht(f(T))}</span>${pct(f(T),f(PT))}</button>`).join('')}</div>
+    ${rows.length>1?`<div class="card chart"><h2>${KPIS.find(x=>x[0]===KPI)[1]} รายวัน</h2>${chartSvg(rows,KPI)}</div>`:''}
+    <div class="card"><h2>กำไรขาดทุน</h2><table>
+      <tr><td>ยอดขาย <span class="small muted">(เงินสด ${baht(T.cash)} · QR ${baht(T.qr)})</span></td><td class="r num">${baht(T.rev)}</td></tr>
+      <tr><td>− ต้นทุนหมู</td><td class="r num">${baht(T.meat)}</td></tr><tr><td>− ต้นทุนอื่น <span class="small muted">(${S.other}/ชาม)</span></td><td class="r num">${baht(T.other)}</td></tr>
+      <tr><td>− ค่าที่</td><td class="r num">${baht(T.rent)}</td></tr><tr><td>− ค่าแรง</td><td class="r num">${baht(T.wage)}</td></tr>
+      <tr><th>กำไรสุทธิ</th><th class="r num ${T.profit<0?'bad':'good'}" style="font-size:18px">${baht(T.profit)}</th></tr></table>
+      <p class="small muted" style="margin:0">ยังไม่รวมค่าแก๊สและค่าเดินทาง${T.free?` · มีชามฟรี ${T.free} ชาม`:''}</p></div>
+    <div class="card"><h2>ขายดี และหมูที่ใช้</h2>
+      ${top.length?top.map(([t,n])=>`<div class="row"><span class="tag">${esc(t)}</span><span class="num">${n} ชาม</span></div>`).join(''):'<p class="small muted" style="margin:0">ยังไม่มีคนสั่งแบบพิเศษ</p>'}
+      <table>${MEATS.map(([k,n])=>`<tr><td>${n}</td><td class="r num">${baht(T.g[k])} g</td><td class="r small muted">${baht(T.g[k]/rows.length)} g/วัน</td></tr>`).join('')}</table></div>
+    <div class="card"><h2>รายวัน</h2><div style="overflow-x:auto"><table style="min-width:340px"><tr><th>วัน</th><th class="r">ชาม</th><th class="r">ยอดขาย</th><th class="r">กำไร</th></tr>
+      ${rows.slice().reverse().map(r=>`<tr><td>${dshort(r.d.opened_at)}</td><td class="r num">${r.bowls}</td><td class="r num">${baht(r.rev)}</td><td class="r num ${r.profit<0?'bad':''}">${baht(r.profit)}</td></tr>`).join('')}</table></div>
+      <button id="csvBtn">ดาวน์โหลด Excel (CSV)</button></div>`;
+  el.querySelectorAll('[data-kpi]').forEach(b=>b.onclick=()=>{KPI=b.dataset.kpi;renderSum()});$('csvBtn').onclick=downloadCsv}
+
+/* ---------- ใบเสร็จ ---------- */
+function renderBills(){const os=DATA.R.orders,el=$('t-bills');const ok=os.filter(o=>o.status!=='void');
+  if(!os.length){el.innerHTML='<div class="card muted">ไม่มีใบเสร็จในช่วงนี้</div>';return}
+  el.innerHTML=`<div class="kpis"><div class="kpi"><span class="k">ใบเสร็จ</span><span class="v">${ok.length}</span></div><div class="kpi"><span class="k">ยกเลิก</span><span class="v ${os.length-ok.length?'bad':''}">${os.length-ok.length}</span></div></div>
+    <div class="card"><div class="list">${os.map(o=>`<button data-o="${o.id}"><span><b class="num">#${o.bill_no}</b> <span class="small muted">${dshort(o.created_at)} ${hm(o.created_at)}</span><br><span class="small">${payLabel(o)}${o.status==='void'?' · <b class="bad">ยกเลิก</b>':o.status==='waiting'?' · รอตัก':''}</span></span><span class="num" style="${o.status==='void'?'text-decoration:line-through;opacity:.6':''}">${baht(o.total)}</span></button>`).join('')}</div></div>`;
+  el.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>billSheet(os.find(o=>o.id===b.dataset.o)))}
+function billSheet(o){openSheet(`<div style="display:flex;flex-direction:column;gap:10px"><div class="row"><h2 style="font-size:18px">ใบเสร็จ #${o.bill_no}</h2><button data-close style="min-height:36px;padding:4px 12px">ปิด</button></div>
+  <div class="small muted">${dlong(o.created_at)} ${hm(o.created_at)} · ${payLabel(o)}${o.card?' · บัตรคิว '+o.card:''}</div>
+  ${o.status==='void'?`<p class="small bad" style="margin:0">ยกเลิก: ${esc(o.void_reason)}</p>`:o.served_at?`<p class="small muted" style="margin:0">ส่งแล้ว ${hm(o.served_at)} (รอ ${Math.max(0,Math.round((new Date(o.served_at)-new Date(o.created_at))/60000))} นาที)</p>`:''}
+  <table>${o.lines.map(l=>`<tr><td>แจ่วหมู × ${l.qty}<div>${tags(l.opt).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div><div class="small muted">${MEATS.filter(([k])=>l.g[k]).map(([k,n])=>n+' '+l.g[k]+'g').join(' · ')}</div></td><td class="r num">${baht(l.price*l.qty)}</td></tr>`).join('')}
+  <tr><th>รวม</th><th class="r num">${baht(o.total)}</th></tr>${o.pay==='cash'?`<tr><td class="small muted">รับเงิน / ทอน</td><td class="r small muted">${baht(o.received)} / ${baht(o.received-o.total)}</td></tr>`:''}</table></div>`)}
+
+/* ---------- เงินสด (แบบกะของ Loyverse) ---------- */
+async function renderCash(){const {rows,T}=DATA.C,el=$('t-cash');
+  if(!rows.length){el.innerHTML='<div class="card muted">ไม่มีวันขายในช่วงนี้</div>';return}
+  const {data:moves}=await SB.from('stock_moves').select('*').eq('kind','count').gte('created_at',P.from.toISOString()).lte('created_at',P.to.toISOString());
+  let lossG=0,lossB=0;(moves||[]).forEach(m=>{if(m.grams<0){lossG+=-m.grams;lossB+=-m.grams*(S.kg[m.cut]||0)/1000}});const ded=T.short+lossB;
+  el.innerHTML=`<div class="card"><h2>ยอดที่ควรหักคนขาย (ช่วงนี้)</h2><table>
+      <tr><td>เงินขาดรวม</td><td class="r num ${T.short?'bad':''}">${baht(T.short)}</td></tr>
+      <tr><td>หมูหายจากการนับสต็อก <span class="small muted">(${baht(lossG)} g)</span></td><td class="r num ${lossB?'bad':''}">${baht(lossB)}</td></tr>
+      <tr><th>รวม</th><th class="r num ${ded?'bad':''}" style="font-size:18px">${baht(ded)}</th></tr>
+      <tr><td class="small muted">เงินเกินรวม (ไม่นำมาหักลบ)</td><td class="r small muted">${baht(T.over)}</td></tr></table>
+      <p class="small muted" style="margin:0">ตัวเลขช่วยตัดสินใจ ควรคุยกับคนขายก่อนหักจริง · ±20 บาทต่อวันถือว่าปกติ</p></div>
+    ${rows.slice().reverse().map(r=>{const d=r.d,po=DATA.R.pos.filter(p=>p.day_id===d.id);return `<div class="card"><div class="row"><h2>${dshort(d.opened_at)}</h2><span class="pill ${d.closed_at?(Math.abs(r.diff)<=20?'ok':'warn'):'ok'}">${d.closed_at?(r.diff===0?'ตรงพอดี':(r.diff>0?'เกิน +':'ขาด ')+baht(r.diff)):'กำลังขาย'}</span></div>
+      <table><tr><td>เปิด ${hm(d.opened_at)}${d.closed_at?' · ปิด '+hm(d.closed_at):''}</td><td></td></tr>
+      <tr><td>เงินทอนตอนเริ่ม</td><td class="r num">${baht(d.float_baht)}</td></tr><tr><td>+ ขายเงินสด</td><td class="r num">${baht(r.cash)}</td></tr>
+      <tr><td>− จ่ายออก${po.length?' <span class="small muted">('+po.map(p=>esc(p.note)+' '+baht(p.amount)).join(', ')+')</span>':''}</td><td class="r num">${baht(r.paid)}</td></tr>
+      <tr><th>ควรมี</th><th class="r num">${baht(r.expected)}</th></tr>${d.closed_at?`<tr><td>นับได้จริง</td><td class="r num">${baht(d.counted)}</td></tr>`:''}
+      ${d.meat_left?`<tr><td class="small muted">หมูเหลือที่กรอก</td><td class="r small muted">${MEATS.filter(([k])=>d.meat_left[k]!=null).map(([k,n])=>n+' '+baht(d.meat_left[k])+'g').join(' · ')||'—'}</td></tr>`:''}
+      <tr><td class="small muted">QR</td><td class="r small muted">${baht(r.qr)}</td></tr>${r.voids?`<tr><td class="small bad">ยกเลิกบิล</td><td class="r small bad">${r.voids} บิล</td></tr>`:''}</table></div>`}).join('')}`}
 
 /* ---------- สต็อกหมู ---------- */
 const KIND={in:'รับเข้า',count:'ปรับจากนับจริง'};
 let STOCK={sys:{neck:0,belly:0,liver:0}};
 const usedOf=(os,until)=>{const u={neck:0,belly:0,liver:0};(os||[]).filter(o=>o.status!=='void'&&(!until||o.created_at<=until)).forEach(o=>o.lines.forEach(l=>MEATS.forEach(([k])=>u[k]+=(l.g[k]||0)*l.qty)));return u};
 const sumMoves=(ms,until)=>{const r={in:{neck:0,belly:0,liver:0},count:{neck:0,belly:0,liver:0}};(ms||[]).filter(m=>!until||m.created_at<=until).forEach(m=>{r[m.kind][m.cut]+=m.grams});return r};
-async function loadStock(days){
+async function loadStock(){
   const {data:moves,error}=await SB.from('stock_moves').select('*').order('created_at',{ascending:true});
-  if(error){$('stockBody').innerHTML='<p class="small bad" style="margin:0">โหลดสต็อกไม่ได้: '+esc(error.message)+'</p>';return}
+  if(error){$('stockBody').innerHTML='<p class="small bad" style="margin:0">โหลดสต็อกไม่ได้</p>';return}
   if(!moves||!moves.length){STOCK={sys:{neck:0,belly:0,liver:0}};$('stockBody').innerHTML='<p class="small muted" style="margin:0">ยังไม่มีข้อมูลสต็อก เริ่มจากกด "รับหมูเข้าสต็อก" ทุกครั้งที่ซื้อหมูมา</p>';return}
-  const {data:os}=await SB.from('orders').select('lines,status,created_at').gte('created_at',moves[0].created_at);
-  const mv=sumMoves(moves),used=usedOf(os),sys={};MEATS.forEach(([k])=>sys[k]=mv.in[k]-used[k]+mv.count[k]);STOCK={sys,moves,os};
-  let h='<table><tr><th>เนื้อ</th><th class="r">รับเข้า</th><th class="r">ขายไป</th><th class="r">ปรับ</th><th class="r">เหลือในระบบ</th></tr>'+MEATS.map(([k,n])=>`<tr><td>${n}</td><td class="r num">${baht(mv.in[k])}</td><td class="r num">${baht(used[k])}</td><td class="r num">${mv.count[k]>0?'+':''}${baht(mv.count[k])}</td><th class="r num ${sys[k]<0?'bad':''}">${baht(sys[k])}</th></tr>`).join('')+'</table>';
-  const last=(days||[]).find(d=>d.closed_at&&d.meat_left);
+  const [{data:os},{data:days}]=await Promise.all([SB.from('orders').select('lines,status,created_at').gte('created_at',moves[0].created_at),SB.from('days').select('*').not('closed_at','is',null).order('closed_at',{ascending:false}).limit(10)]);
+  const mv=sumMoves(moves),used=usedOf(os),sys={};MEATS.forEach(([k])=>sys[k]=mv.in[k]-used[k]+mv.count[k]);STOCK={sys};
+  let h=`<div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))">${MEATS.map(([k,n])=>`<div class="kpi"><span class="k">${n}</span><span class="v ${sys[k]<0?'bad':''}" style="font-size:20px">${baht(sys[k])}</span><span class="d muted">กรัมในระบบ</span></div>`).join('')}</div>
+    <table><tr><th></th><th class="r">รับเข้า</th><th class="r">ขายไป</th><th class="r">ปรับ</th></tr>${MEATS.map(([k,n])=>`<tr><td>${n}</td><td class="r num">${baht(mv.in[k])}</td><td class="r num">${baht(used[k])}</td><td class="r num">${mv.count[k]>0?'+':''}${baht(mv.count[k])}</td></tr>`).join('')}</table>`;
+  const last=(days||[]).find(d=>d.meat_left);
   if(last){const mv2=sumMoves(moves,last.closed_at),u2=usedOf(os,last.closed_at);
-    h+=`<p class="small muted" style="margin:8px 0 2px">ปิดร้านล่าสุด ${dt(last.opened_at)}: หมูเหลือที่คนขายกรอก เทียบกับระบบ</p><table>`+MEATS.filter(([k])=>last.meat_left[k]!=null).map(([k,n])=>{const sy=mv2.in[k]-u2[k]+mv2.count[k],df=last.meat_left[k]-sy,bad=Math.abs(df)>Math.max(50,Math.abs(sy)*0.1);
-      return `<tr><td>${n}</td><td class="r num">เหลือ ${baht(last.meat_left[k])} / ระบบ ${baht(sy)}</td><td class="r num ${bad?'bad':'good'}">${df>0?'+':''}${baht(df)}</td></tr>`}).join('')+'</table>'}
-  const recent=moves.slice(-8).reverse();
-  h+='<p class="small muted" style="margin:8px 0 2px">รายการล่าสุด</p>'+recent.map(m=>`<div class="small" style="display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:4px 0"><span>${dt(m.created_at)} · ${KIND[m.kind]} · ${MEATS.find(x=>x[0]===m.cut)[1]}${m.note?' · '+esc(m.note):''}</span><span class="num">${m.grams>0?'+':''}${baht(m.grams)}</span></div>`).join('');
+    h+=`<p class="small muted" style="margin:4px 0 0">ปิดร้าน ${dshort(last.opened_at)}: หมูเหลือที่คนขายกรอก เทียบกับระบบ</p><table>`+MEATS.filter(([k])=>last.meat_left[k]!=null).map(([k,n])=>{const sy=mv2.in[k]-u2[k]+mv2.count[k],df=last.meat_left[k]-sy,bad=Math.abs(df)>Math.max(50,Math.abs(sy)*0.1);
+      return `<tr><td>${n}</td><td class="r num small">เหลือ ${baht(last.meat_left[k])} / ระบบ ${baht(sy)}</td><td class="r num ${bad?'bad':'good'}">${df>0?'+':''}${baht(df)}</td></tr>`}).join('')+'</table>'}
+  h+='<p class="small muted" style="margin:4px 0 0">รายการล่าสุด</p>'+moves.slice(-8).reverse().map(m=>`<div class="small row" style="border-top:1px solid var(--line);padding:5px 0"><span>${dshort(m.created_at)} · ${KIND[m.kind]} · ${MEATS.find(x=>x[0]===m.cut)[1]}${m.note?' · '+esc(m.note):''}</span><span class="num">${m.grams>0?'+':''}${baht(m.grams)}</span></div>`).join('');
   $('stockBody').innerHTML=h}
 const gv=id=>{const v=$(id).value;return v===''?null:Math.round(Number(v))};
 $('inSave').onclick=async()=>{const rows=[];const note=$('in_note').value.trim()||null;MEATS.forEach(([k])=>{const v=gv('in_'+k);if(v>0)rows.push({cut:k,grams:v,kind:'in',note})});
   if(!rows.length){$('inMsg').className='small bad';$('inMsg').textContent='ใส่น้ำหนักอย่างน้อย 1 ช่อง';return}
   const {error}=await SB.from('stock_moves').insert(rows);if(error){$('inMsg').className='small bad';$('inMsg').textContent='บันทึกไม่สำเร็จ: '+error.message;return}
-  MEATS.forEach(([k])=>$('in_'+k).value='');$('in_note').value='';$('inMsg').className='small good';$('inMsg').textContent='บันทึกแล้ว';load()};
+  MEATS.forEach(([k])=>$('in_'+k).value='');$('in_note').value='';$('inMsg').className='small good';$('inMsg').textContent='บันทึกแล้ว';loadStock()};
 let ctRows=null;
 $('ctCheck').onclick=()=>{const rows=[];let lossG=0,lossB=0,lines='';
   MEATS.forEach(([k,n])=>{const v=gv('ct_'+k);if(v==null||!(v>=0))return;const adj=v-STOCK.sys[k];rows.push({cut:k,grams:adj,kind:'count',note:'นับจริง '+v+' g'});
     if(adj<0){lossG+=-adj;lossB+=-adj*(S.kg[k]||0)/1000}
-    lines+=`<tr><td>${n}</td><td class="r num">ระบบ ${baht(STOCK.sys[k])} → จริง ${baht(v)}</td><td class="r num ${adj<0?'bad':'good'}">${adj>0?'+':''}${baht(adj)}</td></tr>`});
+    lines+=`<tr><td>${n}</td><td class="r num small">ระบบ ${baht(STOCK.sys[k])} → จริง ${baht(v)}</td><td class="r num ${adj<0?'bad':'good'}">${adj>0?'+':''}${baht(adj)}</td></tr>`});
   if(!rows.length){$('ctPreview').innerHTML='<p class="small bad" style="margin:0">ใส่น้ำหนักที่ชั่งได้อย่างน้อย 1 ช่อง</p>';return}
-  ctRows=rows;$('ctPreview').innerHTML=`<table>${lines}</table><p style="margin:6px 0">${lossG?`หมูหายไป <b class="bad">${baht(lossG)} g ≈ ${baht(lossB)} บาท</b> (คิดจากราคาเนื้อที่ตั้งไว้)`:'ไม่มีหมูหาย'}</p><button class="primary" id="ctSave">ยืนยันปรับสต็อก</button><p class="small" id="ctMsg" style="margin:0"></p>`;
+  ctRows=rows;$('ctPreview').innerHTML=`<table>${lines}</table><p style="margin:6px 0">${lossG?`หมูหายไป <b class="bad">${baht(lossG)} g ≈ ${baht(lossB)} บาท</b>`:'ไม่มีหมูหาย'}</p><button class="primary" id="ctSave">ยืนยันปรับสต็อก</button><p class="small" id="ctMsg" style="margin:0"></p>`;
   $('ctSave').onclick=async()=>{const {error}=await SB.from('stock_moves').insert(ctRows);if(error){$('ctMsg').className='small bad';$('ctMsg').textContent='บันทึกไม่สำเร็จ: '+error.message;return}
-    MEATS.forEach(([k])=>$('ct_'+k).value='');ctRows=null;$('ctPreview').innerHTML='<p class="small good" style="margin:0">ปรับสต็อกแล้ว</p>';load()}};
+    MEATS.forEach(([k])=>$('ct_'+k).value='');ctRows=null;$('ctPreview').innerHTML='<p class="small good" style="margin:0">ปรับสต็อกแล้ว</p>';loadStock()}};
 
-/* ---------- รายงาน ---------- */
-let REP=null;
-const ymd=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
-function rentOf(t){const w=new Date(t).getDay();return w===4?(S.rentThu??0):w===0?(S.rentSun??0):(S.rentOther??0)}
-function showReport(on){$('report').hidden=!on;$('dash').hidden=on;$('repBtn').textContent=on?'หน้าหลัก':'รายงาน';if(on&&!REP)runRange('7');window.scrollTo(0,0)}
-function runRange(r){document.querySelectorAll('#rangeBtns button').forEach(b=>b.className=b.dataset.r===r?'primary':'');$('customRange').hidden=r!=='custom';
-  if(r==='custom'){if(!$('rTo').value){$('rTo').value=ymd(Date.now());$('rFrom').value=ymd(Date.now()-13*864e5)}return}
-  const to=new Date();let from;if(r==='month')from=new Date(to.getFullYear(),to.getMonth(),1);else{from=new Date(to);from.setDate(from.getDate()-(Number(r)-1))}
-  from.setHours(0,0,0,0);buildReport(from,to)}
-async function buildReport(from,to){const end=new Date(to);end.setHours(23,59,59,999);
-  $('rLabel').textContent='ช่วง '+from.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'})+' – '+end.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'})+' · กำลังโหลด…';
-  const {data:days,error}=await SB.from('days').select('*').gte('opened_at',from.toISOString()).lte('opened_at',end.toISOString()).order('opened_at');
-  if(error){$('repBody').innerHTML='<div class="card bad">โหลดไม่สำเร็จ: '+esc(error.message)+'</div>';return}
-  const ids=(days||[]).map(d=>d.id);
-  const [{data:orders},{data:pos},{data:moves}]=ids.length?await Promise.all([SB.from('orders').select('*').in('day_id',ids),SB.from('paid_outs').select('*').in('day_id',ids),SB.from('stock_moves').select('*').eq('kind','count').gte('created_at',from.toISOString()).lte('created_at',end.toISOString())])
-    :[{data:[]},{data:[]},(await Promise.all([SB.from('stock_moves').select('*').eq('kind','count').gte('created_at',from.toISOString()).lte('created_at',end.toISOString())]))[0]];
-  const rows=(days||[]).map(d=>{const os=(orders||[]).filter(o=>o.day_id===d.id&&o.status!=='void');let bowls=0,free=0,meat=0;const g={neck:0,belly:0,liver:0};
-    os.forEach(o=>o.lines.forEach(l=>{if(o.pay==='free')free+=l.qty;else bowls+=l.qty;MEATS.forEach(([k])=>{const gg=(l.g[k]||0)*l.qty;g[k]+=gg;meat+=gg*(S.kg[k]||0)/1000})}));
-    const cash=os.filter(o=>o.pay==='cash').reduce((a,o)=>a+o.total,0),qr=os.filter(o=>o.pay==='qr').reduce((a,o)=>a+o.total,0),rev=cash+qr;
-    const other=(bowls+free)*(S.other||0),rent=rentOf(d.opened_at),wage=S.wage||0,paid=(pos||[]).filter(p=>p.day_id===d.id).reduce((a,p)=>a+p.amount,0);
-    return{date:ymd(d.opened_at),label:dt(d.opened_at),bowls,free,cash,qr,rev,meat,other,rent,wage,paid,profit:rev-meat-other-rent-wage,diff:d.closed_at?d.diff:null,g,closed:!!d.closed_at}});
-  const T=rows.reduce((a,r)=>{['bowls','free','cash','qr','rev','meat','other','rent','wage','paid','profit'].forEach(k=>a[k]+=r[k]);MEATS.forEach(([k])=>a.g[k]+=r.g[k]);if(r.diff!=null){if(r.diff<0)a.short+=-r.diff;else a.over+=r.diff}return a},
-    {bowls:0,free:0,cash:0,qr:0,rev:0,meat:0,other:0,rent:0,wage:0,paid:0,profit:0,short:0,over:0,g:{neck:0,belly:0,liver:0}});
-  let lossG=0,lossB=0;(moves||[]).forEach(m=>{if(m.grams<0){lossG+=-m.grams;lossB+=-m.grams*(S.kg[m.cut]||0)/1000}});
-  const cnt={};(orders||[]).filter(o=>o.status!=='void').forEach(o=>o.lines.forEach(l=>tags(l.opt).forEach(t=>cnt[t]=(cnt[t]||0)+l.qty)));const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,6);
-  REP={rows,T,lossG,lossB,from,end};
-  $('rLabel').textContent=$('rLabel').textContent.replace(' · กำลังโหลด…','')+' · '+rows.length+' วันขาย';
-  if(!rows.length){$('repBody').innerHTML='<div class="card muted">ไม่มีวันขายในช่วงนี้</div>';return}
-  const B=baht,ded=T.short+lossB;
-  $('repBody').innerHTML=`<div class="wrap" style="padding:0">
-    <div class="grid2">
-      <div class="metric"><span class="small muted">ขายได้</span><span class="num">${B(T.bowls)} ชาม</span>${T.free?`<span class="small muted">+ ฟรี ${T.free}</span>`:''}</div>
-      <div class="metric"><span class="small muted">ยอดขาย</span><span class="num">${B(T.rev)}</span></div>
-      <div class="metric"><span class="small muted">กำไรสุทธิ</span><span class="num ${T.profit<0?'bad':'good'}">${B(T.profit)}</span></div>
-      <div class="metric"><span class="small muted">เฉลี่ยต่อวันขาย</span><span class="num">${B(T.rev/rows.length)}</span><span class="small muted">${(T.bowls/rows.length).toFixed(1)} ชาม/วัน</span></div></div>
-    <div class="card"><h2>กำไรขาดทุน</h2><table>
-      <tr><td>ยอดขาย (เงินสด ${B(T.cash)} · QR ${B(T.qr)})</td><td class="r num">${B(T.rev)}</td></tr>
-      <tr><td>− ต้นทุนหมู</td><td class="r num">${B(T.meat)}</td></tr><tr><td>− ต้นทุนอื่น (${S.other} บาท/ชาม)</td><td class="r num">${B(T.other)}</td></tr>
-      <tr><td>− ค่าที่</td><td class="r num">${B(T.rent)}</td></tr><tr><td>− ค่าแรง</td><td class="r num">${B(T.wage)}</td></tr>
-      <tr><th>= กำไรสุทธิ</th><th class="r num ${T.profit<0?'bad':'good'}">${B(T.profit)}</th></tr></table>
-      <p class="small muted" style="margin:0">ยังไม่รวมค่าแก๊สและค่าเดินทาง · เงินจ่ายออกจากกระเป๋าระหว่างวันรวม ${B(T.paid)} บาท (ดูว่าซ้ำกับต้นทุนไหม)</p></div>
-    <div class="card"><h2>คนขาย: ยอดที่ควรหัก</h2><table>
-      <tr><td>เงินขาดรวม</td><td class="r num ${T.short?'bad':''}">${B(T.short)}</td></tr>
-      <tr><td>หมูหายจากการนับสต็อก (${B(lossG)} g)</td><td class="r num ${lossB?'bad':''}">${B(lossB)}</td></tr>
-      <tr><th>รวมที่ควรหัก</th><th class="r num ${ded?'bad':''}">${B(ded)}</th></tr>
-      <tr><td class="muted">เงินเกินรวม (ไม่ได้นำมาหักลบ)</td><td class="r num muted">${B(T.over)}</td></tr></table>
-      <p class="small muted" style="margin:0">ตัวเลขช่วยตัดสินใจ ควรคุยกับคนขายก่อนหักจริง</p></div>
-    <div class="card"><h2>รายวัน</h2><div style="overflow-x:auto"><table style="min-width:360px">
-      <tr><th>วัน</th><th class="r">ชาม</th><th class="r">ยอดขาย</th><th class="r">กำไร</th><th class="r">ขาด/เกิน</th></tr>
-      ${rows.map(r=>`<tr><td>${r.label}</td><td class="r num">${r.bowls}</td><td class="r num">${B(r.rev)}</td><td class="r num ${r.profit<0?'bad':''}">${B(r.profit)}</td><td class="r num ${r.diff!=null&&Math.abs(r.diff)>20?'bad':''}">${r.diff==null?'—':(r.diff>0?'+':'')+B(r.diff)}</td></tr>`).join('')}</table></div></div>
-    <div class="card"><h2>หมูที่ใช้ และตัวเลือกยอดนิยม</h2><table>${MEATS.map(([k,n])=>`<tr><td>${n}</td><td class="r num">${B(T.g[k])} g</td><td class="r num muted">${B(T.g[k]/rows.length)} g/วัน</td></tr>`).join('')}</table>
-      ${top.length?top.map(([t,n])=>`<div style="display:flex;justify-content:space-between;padding:3px 0"><span class="tag">${esc(t)}</span><span class="num">${n} ชาม</span></div>`).join(''):''}</div>
-    <button class="primary" id="csvBtn">ดาวน์โหลด Excel (CSV)</button>
-  </div>`;
-  $('csvBtn').onclick=downloadCsv}
-function downloadCsv(){if(!REP)return;const {rows,T,lossB}=REP;const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+/* ---------- ตั้งค่า ---------- */
+const SETF={s_price:['price'],s_extra:['extra'],s_addon:['addon'],s_g_neck:['grams','neck'],s_g_belly:['grams','belly'],s_g_liver:['grams','liver'],
+  s_a_neck:['addG','neck'],s_a_belly:['addG','belly'],s_a_liver:['addG','liver'],s_k_neck:['kg','neck'],s_k_belly:['kg','belly'],s_k_liver:['kg','liver'],s_other:['other'],s_cards:['cards'],
+  s_rent_thu:['rentThu'],s_rent_sun:['rentSun'],s_rent_other:['rentOther'],s_wage:['wage']};
+function fillSettings(){Object.entries(SETF).forEach(([id,p])=>{const el=$(id);if(document.activeElement===el)return;const v=p.length>1?(S[p[0]]||{})[p[1]]:S[p[0]];if(v!=null)el.value=v})}
+$('saveSet').onclick=async()=>{const msg=$('setMsg');const next=JSON.parse(JSON.stringify(S));let bad='';
+  Object.entries(SETF).forEach(([id,p])=>{const raw=$(id).value,n=Number(raw);if(raw===''||!(n>=0)){bad=bad||$(id).parentElement.firstChild.textContent.trim();return}if(p.length>1){next[p[0]]=next[p[0]]||{};next[p[0]][p[1]]=n}else next[p[0]]=n});
+  if(bad){msg.className='small bad';msg.textContent='กรอกให้ครบเป็นตัวเลข (ช่อง '+bad+')';return}
+  if(next.cards<1){msg.className='small bad';msg.textContent='บัตรคิวต้องมีอย่างน้อย 1 ใบ';return}
+  msg.className='small muted';msg.textContent='กำลังบันทึก…';
+  const {data:cur}=await SB.from('settings').select('data').eq('id',1).maybeSingle();
+  const {error}=await SB.from('settings').upsert({id:1,data:Object.assign({},(cur&&cur.data)||{},next)});
+  if(error){msg.className='small bad';msg.textContent='บันทึกไม่สำเร็จ: '+error.message;return}
+  S=next;msg.className='small good';msg.textContent='บันทึกแล้ว'};
+
+/* ---------- CSV ---------- */
+function downloadCsv(){if(!DATA)return;const {rows,T}=DATA.C;const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
   const head=['วันที่','ชาม','ชามฟรี','เงินสด','QR','ยอดขาย','ต้นทุนหมู','ต้นทุนอื่น','ค่าที่','ค่าแรง','กำไรสุทธิ','เงินขาด/เกิน','สันคอ g','สามชั้น g','ตับ g'];
-  const line=r=>[r.date,r.bowls,r.free,r.cash,r.qr,r.rev,Math.round(r.meat),r.other,r.rent,r.wage,Math.round(r.profit),r.diff==null?'':r.diff,r.g.neck,r.g.belly,r.g.liver];
-  const out=[head,...rows.map(line),['รวม',T.bowls,T.free,T.cash,T.qr,T.rev,Math.round(T.meat),T.other,T.rent,T.wage,Math.round(T.profit),'',T.g.neck,T.g.belly,T.g.liver],[],['เงินขาดรวม',T.short],['หมูหายจากนับสต็อก (บาท)',Math.round(lossB)],['รวมที่ควรหัก',Math.round(T.short+lossB)]];
-  const csv='﻿'+out.map(r=>r.map(q).join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
-  a.download='jaew-report-'+ymd(REP.from)+'-to-'+ymd(REP.end)+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
-$('repBtn').onclick=()=>showReport($('report').hidden);
-$('repBack').onclick=()=>showReport(false);
-$('rangeBtns').addEventListener('click',e=>{const b=e.target.closest('button');if(b)runRange(b.dataset.r)});
-$('rGo').onclick=()=>{if(!$('rFrom').value||!$('rTo').value)return;buildReport(new Date($('rFrom').value+'T00:00:00'),new Date($('rTo').value+'T00:00:00'))};
-function reload(){clearTimeout(timer);timer=setTimeout(load,400)}
+  const line=r=>[ymd(r.d.opened_at),r.bowls,r.free,r.cash,r.qr,r.rev,Math.round(r.meat),r.other,r.rent,r.wage,Math.round(r.profit),r.diff==null?'':r.diff,r.g.neck,r.g.belly,r.g.liver];
+  const out=[head,...rows.map(line),['รวม',T.bowls,T.free,T.cash,T.qr,T.rev,Math.round(T.meat),T.other,T.rent,T.wage,Math.round(T.profit),'',T.g.neck,T.g.belly,T.g.liver]];
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+out.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  a.download='jaew-'+ymd(P.from)+'-to-'+ymd(P.to)+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+
+/* ---------- โครง ---------- */
+function openSheet(html){$('sheet').innerHTML=html;$('scrim').hidden=false;$('sheet').querySelector('[data-close]').onclick=closeSheet}
+function closeSheet(){$('scrim').hidden=true}
+$('scrim').addEventListener('click',e=>{if(e.target===$('scrim'))closeSheet()});
+function showTab(t){tab=t;['sum','bills','cash','stock','set'].forEach(k=>$('t-'+k).hidden=k!==t);$('periodBox').hidden=t==='stock'||t==='set';
+  document.querySelectorAll('#tabs button').forEach(b=>{if(b.dataset.t===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});window.scrollTo(0,0);if(DATA||t==='stock'||t==='set')render()}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setPreset(b.dataset.p)});
+$('prev').onclick=()=>shift(-1);$('next').onclick=()=>{if(!$('next').disabled)shift(1)};
+$('cGo').onclick=()=>{if($('cFrom').value&&$('cTo').value)setPreset('custom')};
+function reload(){clearTimeout(timer);timer=setTimeout(()=>{refresh();if(tab==='stock')loadStock()},400)}
 function subscribe(){if(channel)return;channel=SB.channel('owner-live');['orders','days','paid_outs','stock_moves'].forEach(t=>channel.on('postgres_changes',{event:'*',schema:'public',table:t},reload));
-  channel.subscribe(st=>{if(st!=='SUBSCRIBED'){$('live').textContent='เชื่อมต่อสดไม่ได้ ดึงข้อมูลทุก 30 วินาที';$('live').className='pill warn'}})}
-async function showDash(){$('loginForm').hidden=true;$('dash').hidden=false;$('repBtn').hidden=false;await load();subscribe();setInterval(load,30000)}
+  channel.subscribe(st=>{if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){$('live').textContent='ดึงข้อมูลทุก 30 วินาที';$('live').className='pill warn'}})}
+async function showApp(){$('loginForm').hidden=true;$('app').hidden=false;$('tabs').hidden=false;setPreset('today');subscribe();setInterval(()=>{if(!document.hidden)refresh()},30000)}
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('err').textContent='กำลังล็อกอิน…';
   const {error}=await SB.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});
   if(error){$('err').textContent=error.message==='Invalid login credentials'?'อีเมลหรือรหัสผ่านไม่ถูกต้อง':'ล็อกอินไม่สำเร็จ: '+error.message;return}
-  $('err').textContent='';showDash()});
+  $('err').textContent='';showApp()});
 $('out').onclick=async()=>{await SB.auth.signOut();location.reload()};
-(async()=>{const {data}=await SB.auth.getSession();if(data.session)showDash();else{$('loginForm').hidden=false;$('live').textContent='ยังไม่ล็อกอิน';$('live').className='pill warn'}})();
+(async()=>{const {data}=await SB.auth.getSession();if(data.session)showApp();else{$('loginForm').hidden=false;$('live').textContent='ยังไม่ล็อกอิน';$('live').className='pill warn'}})();
 </script></body></html>
