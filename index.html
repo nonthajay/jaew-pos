@@ -524,7 +524,10 @@ function renderSum0(){const el=document.getElementById('sumBody');document.getEl
   <div class="card stack"><div class="row between"><h2>ค่าใช้จ่ายวันนี้</h2><span class="num">${baht(s.paid)} บาท</span></div>
     ${D.paidOuts.length?`<div class="small muted">${D.paidOuts.map(p=>hhmm(p.t)+' '+p.note+' '+baht(p.amt)+' บาท').join('<br>')}</div>`:'<p class="small muted" style="margin:0">ยังไม่มีค่าใช้จ่าย</p>'}
     ${D.closed?'':`<details><summary>+ บันทึกค่าใช้จ่าย (เช่น ค่าน้ำแข็ง ค่าถุง)</summary><div class="stack" style="margin-top:6px"><div id="poRows" class="stack" style="gap:6px">${poRowHtml()}</div><button class="x ghost" data-act="addPORow" style="align-self:flex-start">+ เพิ่มอีกรายการ</button><p class="small" id="poErr" style="color:var(--chili);margin:0"></p><button data-act="addPO">บันทึกค่าใช้จ่าย</button></div></details>`}</div>
-  <div class="card stack"><h2>ปิดร้าน</h2>${D.closed?closedHtml():`
+  <div class="card stack" id="closeCard"><div class="row between"><h2>ปิดร้าน</h2>${!D.closed&&closeOpen?'<button class="x" data-act="closeFold">ยกเลิก</button>':''}</div>${D.closed?closedHtml():!closeOpen?`
+    ${waiting().length?`<p class="note" style="margin:0">ยังมี ${waiting().length} คิวที่ยังไม่ได้กดส่งแล้ว</p>`:''}
+    <p class="small muted" style="margin:0">ทำตอนเลิกขาย นับเงินสดทั้งหมด แล้วชั่งหมูที่เหลือ</p>
+    <button data-act="closeUnfold" style="min-height:56px;font-size:17px;font-weight:600;border:2px solid var(--chili);color:var(--chili);background:transparent">นับเงินและปิดร้าน</button>`:`
     ${waiting().length?`<p class="note" style="margin:0">ยังมี ${waiting().length} คิวที่ยังไม่ได้กดส่งแล้ว</p>`:''}
     ${cashFormHtml()}
     <div class="rlist"><div class="rhead"><span>หมูเหลือ (ถ้าชั่ง)</span><span>น้ำหนัก</span></div>
@@ -544,7 +547,7 @@ function meatHtml(){if(!D.meatIn||!D.meatLeft)return '';const g=stats().g;
 
 const poRowHtml=()=>`<div class="grid2 porow"><label class="f">รายการ<input class="poNote" type="text" placeholder="ค่าน้ำแข็ง"></label><label class="f">จำนวนเงิน (บาท)<input class="poAmt" type="number" inputmode="numeric"></label></div>`;
 /* ---------- ปิดร้าน ---------- */
-let pendingClose=null;
+let pendingClose=null,closeOpen=false;
 function closeConfirmSheet(){const c=pendingClose.counted;
   openSheet(`<div class="stack"><h2 style="font-size:18px">ปิดร้านเลยไหม?</h2>
     <p class="small muted" style="margin:0">ปิดแล้วขายต่อในวันนี้ไม่ได้</p>
@@ -556,7 +559,7 @@ function closeConfirmSheet(){const c=pendingClose.counted;
     <button data-act="close">กลับไปแก้</button></div>`,'ยืนยันปิดร้าน')}
 function doClose(){if(!pendingClose||!D.open||D.closed)return;const s=stats(),c=pendingClose.counted;
   D.meatLeft=pendingClose.meatLeft;D.closed={counted:c,expected:s.expected,diff:c-s.expected,t:Date.now()};D._s=false;
-  const done=D;ARCH.push(done);D=blankDay();cart=[];pendingClose=null;save();show('sell');buzz();
+  const done=D;ARCH.push(done);D=blankDay();cart=[];pendingClose=null;closeOpen=false;save();show('sell');buzz();
   const d=done.closed.diff;
   openSheet(`<div class="stack" style="text-align:center"><h2 style="font-size:18px">ปิดร้านแล้ว</h2>
     ${d===0?'':`<div class="muted">${d>0?'เงินเกิน':'เงินขาด'}</div>`}
@@ -622,6 +625,8 @@ document.getElementById('startDay').addEventListener('click',e=>{const b=e.targe
 document.getElementById('v-sum').addEventListener('click',e=>{const a=e.target.dataset.act;if(!a)return;
   if(a==='openDay'){}
   else if(a==='recvSheet')recvSheet();
+  else if(a==='closeUnfold'){closeOpen=true;render();const c=document.getElementById('closeCard');if(c)c.scrollIntoView({block:'start'})}
+  else if(a==='closeFold'){closeOpen=false;render()}
   else if(a==='addPORow'){document.getElementById('poRows').insertAdjacentHTML('beforeend',poRowHtml());const ns=document.querySelectorAll('.poNote');ns[ns.length-1].focus()}
   else if(a==='addPO'){const items=[];let bad=false;
     document.querySelectorAll('.porow').forEach(r=>{const note=r.querySelector('.poNote').value.trim(),raw=r.querySelector('.poAmt').value,amt=Number(raw);
