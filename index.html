@@ -241,6 +241,8 @@ function ensureIds(d){if(!isUuid(d.id)){d.id=newId();d._s=false}d.orders.forEach
 /* ---------- sync กับ Supabase (บันทึกในเครื่องก่อนเสมอ แล้วส่งขึ้นเมื่อมีเน็ต) ---------- */
 const SB=(window.supabase&&window.JAEW_SUPABASE)?window.supabase.createClient(JAEW_SUPABASE.url,JAEW_SUPABASE.publishableKey,{auth:{persistSession:true,autoRefreshToken:true}}):null;
 let session=null,syncing=false,syncErr='',flushTimer=null;
+const DEMO=!window.JAEW_SUPABASE&&!/github\.io$/.test(location.hostname);
+const DEMO_KEY='jaew-pos-demo-session';
 const iso=t=>t?new Date(t).toISOString():null;
 const dayRow=d=>({id:d.id,opened_at:iso(d.openedAt),float_baht:d.float,closed_at:d.closed?iso(d.closed.t):null,counted:d.closed?d.closed.counted:null,expected:d.closed?d.closed.expected:null,diff:d.closed?d.closed.diff:null,meat_in:d.meatIn||null,meat_left:d.meatLeft||null});
 const orderRow=(d,o)=>({id:o.id,day_id:d.id,bill_no:o.q,card:o.card==null?null:o.card,created_at:iso(o.t),total:o.total,pay:o.pay,received:o.received,status:o.status,served_at:iso(o.servedAt),void_reason:o.voidReason||null,note:o.note||null,lines:o.lines});
@@ -258,6 +260,7 @@ async function flushDay(d){
   const ts=(d.transfers||[]).filter(x=>!x._s);
   if(ts.length){const {error}=await SB.from('stock_moves').upsert(ts.map(x=>({id:x.id,created_at:iso(x.t),cut:x.cut,grams:x.grams,kind:'in',note:'พนักงานรับ'})),{onConflict:'id',ignoreDuplicates:true});if(error)throw error;ts.forEach(x=>x._s=true)}}
 async function flush(){
+  if(DEMO){if(session){const mark=d=>{if(d.sample)return;d._s=true;d.orders.forEach(o=>o._s=true);(d.paidOuts||[]).forEach(x=>x._s=true);(d.transfers||[]).forEach(x=>x._s=true)};ARCH.forEach(mark);mark(D);ARCH=[];saveLocal()}renderSync();return}
   if(!SB||!session||syncing||!navigator.onLine){renderSync();return}
   if(!pendingCount()){syncErr='';renderSync();return}
   syncing=true;renderSync();
@@ -267,10 +270,10 @@ async function flush(){
 async function pullSettings(){if(!SB||!session)return;try{const {data}=await SB.from('settings').select('data').eq('id',1).maybeSingle();if(data&&data.data){S=Object.assign(S,data.data);saveLocal();render()}}catch(e){}}
 async function pushSettings(){if(!SB||!session)return;try{const {data}=await SB.from('settings').select('data').eq('id',1).maybeSingle();await SB.from('settings').upsert({id:1,data:Object.assign({},(data&&data.data)||S,{cards:S.cards})})}catch(e){}}
 function renderSync(){const p=document.getElementById('syncPill');if(!p)return;const n=pendingCount();
-  let t,c;if(!SB){t='ไม่ได้เชื่อมระบบ';c='pill'}else if(!session){t='ยังไม่ล็อกอิน';c='pill warn'}else if(!navigator.onLine){t=n?'ออฟไลน์ · รอส่ง '+n:'ออฟไลน์';c='pill warn'}
+  let t,c;if(DEMO){t=session?(n?'รอส่ง '+n:'ส่งข้อมูลแล้ว'):'ยังไม่ล็อกอิน';c=session&&!n?'pill ok':'pill warn'}else if(!SB){t='ไม่ได้เชื่อมระบบ';c='pill'}else if(!session){t='ยังไม่ล็อกอิน';c='pill warn'}else if(!navigator.onLine){t=n?'ออฟไลน์ · รอส่ง '+n:'ออฟไลน์';c='pill warn'}
   else if(syncing){t='กำลังส่ง…';c='pill'}else if(syncErr){t='ส่งไม่สำเร็จ · รอส่ง '+n;c='pill warn'}else if(n){t='รอส่ง '+n;c='pill warn'}else{t='ส่งข้อมูลแล้ว';c='pill ok'}
   p.className='syncdot'+(c==='pill ok'?' on':'');p.setAttribute('aria-label','สถานะ: '+t);p.title=t;
-  const info=document.getElementById('acctInfo');if(info)info.textContent=session?'ล็อกอินเป็น '+session.user.email+' · '+t+(syncErr?' ('+syncErr+')':''):'ยังไม่ได้ล็อกอิน ข้อมูลเก็บไว้ในเครื่องนี้อย่างเดียว';
+  const info=document.getElementById('acctInfo');if(info)info.textContent=session?'ล็อกอินเป็น '+session.user.email+' · '+t+(DEMO?' (หน้าทดลอง ไม่ได้ส่งจริง)':'')+(syncErr?' ('+syncErr+')':''):'ยังไม่ได้ล็อกอิน ข้อมูลเก็บไว้ในเครื่องนี้อย่างเดียว';
   const lb=document.getElementById('loginBtn'),lo=document.getElementById('logoutBtn');if(lb){lb.hidden=!!session;lo.hidden=!session}}
 function loginSheet(){
   if(!SB){openSheet('<div class="stack"><h2>ยังเชื่อมระบบไม่ได้</h2><p class="muted">หน้านี้เปิดแบบทดลอง ยังไม่ได้ต่อกับฐานข้อมูลร้าน</p><button data-act="close">ปิด</button></div>','ล็อกอิน');return}
@@ -284,13 +287,17 @@ function loginSheet(){
     if(error){err.textContent=error.message==='Invalid login credentials'?'อีเมลหรือรหัสผ่านไม่ถูกต้อง':'ล็อกอินไม่สำเร็จ: '+error.message;return}
     closeSheet()})}
 async function onSignedIn(){if(D.sample){D=blankDay();cart=[];saveLocal();render()}await pullSettings();flush()}
-function updateGate(){const g=document.getElementById('gate');const need=!!SB&&!session;g.hidden=!need;
-  if(need){document.getElementById('gNet').textContent=navigator.onLine?'':'ตอนนี้ไม่มีเน็ต ต่อเน็ตก่อนล็อกอินครั้งแรก';closeSheet()}}
-async function initAuth(){if(!SB){renderSync();return}
+function updateGate(){const g=document.getElementById('gate');const need=(!!SB||DEMO)&&!session;g.hidden=!need;
+  if(need){document.getElementById('gNet').textContent=DEMO?'หน้าทดลอง ไม่ได้ต่อระบบจริง ไม่ต้องใส่รหัสผ่าน กดล็อกอินได้เลย':navigator.onLine?'':'ตอนนี้ไม่มีเน็ต ต่อเน็ตก่อนล็อกอินครั้งแรก';closeSheet()}}
+async function initAuth(){
+  if(DEMO){const gp=document.getElementById('gPass'),ge=document.getElementById('gEmail');gp.required=false;gp.disabled=true;gp.placeholder='หน้าทดลองไม่ต้องใส่';ge.required=false;ge.placeholder='shop@ทดลอง';
+    try{session=JSON.parse(localStorage.getItem(DEMO_KEY)||'null')}catch(e){}updateGate();if(session)onSignedIn();renderSync();return}
+  if(!SB){renderSync();return}
   try{const {data}=await SB.auth.getSession();session=data.session}catch(e){}
   SB.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_OUT'||s){const was=!!session;session=s;renderSync();updateGate();if(s&&!was)onSignedIn()}});
   updateGate();if(session)onSignedIn();renderSync()}
 document.getElementById('gateForm').addEventListener('submit',async e=>{e.preventDefault();const err=document.getElementById('gErr');
+  if(DEMO){session={user:{email:document.getElementById('gEmail').value.trim()||'shop@ทดลอง'}};try{localStorage.setItem(DEMO_KEY,JSON.stringify(session))}catch(x){}err.textContent='';updateGate();renderSync();onSignedIn();return}
   if(!navigator.onLine){err.textContent='ไม่มีเน็ต ต่อเน็ตแล้วลองใหม่';return}err.textContent='กำลังล็อกอิน…';
   const {error}=await SB.auth.signInWithPassword({email:document.getElementById('gEmail').value.trim(),password:document.getElementById('gPass').value});
   if(error){err.textContent=error.message==='Invalid login credentials'?'อีเมลหรือรหัสผ่านไม่ถูกต้อง':'ล็อกอินไม่สำเร็จ: '+error.message;return}
@@ -585,7 +592,7 @@ sheet.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retu
   else if(d.act==='addPay'){cart.push({opt:cur,qty:cur.qty,g:grams(cur),price:unitPrice(cur)});render();paySheet()}
   else if(d.act==='confirmPay')confirmPay();
   else if(d.act==='confirmClose')doClose();
-  else if(d.act==='doLogout'){closeSheet();SB.auth.signOut().finally(()=>{session=null;renderSync();updateGate()})}
+  else if(d.act==='doLogout'){closeSheet();if(DEMO){session=null;try{localStorage.removeItem(DEMO_KEY)}catch(x){}renderSync();updateGate();return}SB.auth.signOut().finally(()=>{session=null;renderSync();updateGate()})}
   else if(d.act==='freeAsk')freeSheet();
   else if(d.act==='recvSkipYes'){closeSheet();openDayNow([])}
   else if(d.act==='recvSave'){const rows=readRecv('rs');if(!rows)return;D.transfers=(D.transfers||[]).concat(rows);save();closeSheet();render();buzz();toast('บันทึกรับของแล้ว')}
