@@ -47,6 +47,17 @@ summary{cursor:pointer;font-weight:600;font-size:15px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .list>button{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;padding:10px 2px;min-height:52px}
 .list>button:first-child{border-top:0}
+.bf{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.bf button{flex:none;border-radius:999px;min-height:36px;padding:4px 14px;font-size:14px}
+.bf button.on{background:var(--chili);border-color:var(--chili);color:var(--on-chili,#fff);font-weight:600}
+.dayhead{display:flex;justify-content:space-between;align-items:baseline;padding:12px 2px 4px;font-weight:600}
+.bl{display:flex;gap:10px;align-items:flex-start}
+.bl .bt{flex:1;min-width:0}
+.bl .bt .it{font-size:13px;margin-top:2px}
+.bl .amt{text-align:right;white-space:nowrap}
+.pp{display:inline-block;font-size:11px;padding:1px 6px;border-radius:5px;background:var(--chip);color:var(--muted);margin-left:4px;vertical-align:1px}
+.pp.qr{background:#e3ecfb;color:#2a5bb8}.pp.free{background:var(--warn-soft);color:var(--warn)}
+@media (prefers-color-scheme: dark){.pp.qr{background:#1b2a44;color:#8fb4f5}}
 /* bottom tabs */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--surface);border-top:1px solid var(--line);padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);z-index:6}
 nav.tabs button{flex:1;border:0;border-radius:0;background:transparent;min-height:62px;font-size:12px;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 0}
@@ -135,7 +146,7 @@ const dlong=t=>new Date(t).toLocaleDateString('th-TH',{day:'numeric',month:'shor
 const hm=t=>t?new Date(t).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}):'';
 const ymd=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
 let S={price:69,extra:20,addon:10,grams:{neck:40,belly:25,liver:21},addG:{neck:20,belly:20,liver:30},kg:{neck:181,belly:185,liver:116},other:15,cards:10,rentThu:200,rentSun:250,rentOther:0,wage:400};
-let tab='sum',P={preset:'today',from:null,to:null},DATA=null,KPI='rev',timer=null,channel=null;
+let tab='sum',P={preset:'today',from:null,to:null},DATA=null,KPI='rev',timer=null,channel=null,BF='all';
 
 function tags(o){if(!o)return[];const t=[];MEATS.forEach(([k,n])=>{if(o.meat&&!o.meat[k])t.push('ไม่'+n)});if(o.noVeg)t.push('ไม่ผัก');if(o.sep)t.push('แยกน้ำ');if(o.extra)t.push('พิเศษ');
   MEATS.forEach(([k,n])=>{if(o.add&&o.add[k])t.push('+'+n)});return t}
@@ -205,16 +216,43 @@ function renderSum(){const {rows,T}=DATA.C,PT=DATA.PC.T,el=$('t-sum');
   el.querySelectorAll('[data-kpi]').forEach(b=>b.onclick=()=>{KPI=b.dataset.kpi;renderSum()});$('csvBtn').onclick=downloadCsv}
 
 /* ---------- ใบเสร็จ ---------- */
-function renderBills(){const os=DATA.R.orders,el=$('t-bills');const ok=os.filter(o=>o.status!=='void');
-  if(!os.length){el.innerHTML='<div class="card muted">ไม่มีใบเสร็จในช่วงนี้</div>';return}
-  el.innerHTML=`<div class="kpis"><div class="kpi"><span class="k">ใบเสร็จ</span><span class="v">${ok.length}</span></div><div class="kpi"><span class="k">ยกเลิก</span><span class="v ${os.length-ok.length?'bad':''}">${os.length-ok.length}</span></div></div>
-    <div class="card"><div class="list">${os.map(o=>`<button data-o="${o.id}"><span><b class="num">#${o.bill_no}</b> <span class="small muted">${dshort(o.created_at)} ${hm(o.created_at)}</span><br><span class="small">${payLabel(o)}${o.status==='void'?' · <b class="bad">ยกเลิก</b>':o.status==='waiting'?' · รอตัก':''}</span></span><span class="num" style="${o.status==='void'?'text-decoration:line-through;opacity:.6':''}">${baht(o.total)}</span></button>`).join('')}</div></div>`;
-  el.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>billSheet(os.find(o=>o.id===b.dataset.o)))}
+const qtyOf=o=>o.lines.reduce((a,l)=>a+l.qty,0);
+const meatCostOf=o=>o.lines.reduce((a,l)=>a+MEATS.reduce((b,[k])=>b+(l.g[k]||0)*(S.kg[k]||0)/1000,0)*l.qty,0);
+const waitMin=o=>o.served_at&&o.pay!=='free'?Math.max(0,Math.round((new Date(o.served_at)-new Date(o.created_at))/60000)):null;
+function itemsText(o){return o.lines.map(l=>{const t=tags(l.opt);return 'แจ่วหมู ×'+l.qty+(t.length?' ('+t.join(', ')+')':'')}).join(' + ')}
+function renderBills(){const all=DATA.R.orders,el=$('t-bills');
+  if(!all.length){el.innerHTML='<div class="card muted">ไม่มีใบเสร็จในช่วงนี้</div>';return}
+  const ok=all.filter(o=>o.status!=='void'),paid=ok.filter(o=>o.pay!=='free');
+  const rev=paid.reduce((a,o)=>a+o.total,0),cash=paid.filter(o=>o.pay==='cash'),qr=paid.filter(o=>o.pay==='qr'),free=ok.filter(o=>o.pay==='free'),voids=all.filter(o=>o.status==='void');
+  const bowls=paid.reduce((a,o)=>a+qtyOf(o),0),ws=paid.map(waitMin).filter(x=>x!=null),avgW=ws.length?ws.reduce((a,b)=>a+b,0)/ws.length:null;
+  const F={all:['ทั้งหมด',all],cash:['เงินสด',cash],qr:['QR',qr],free:['ฟรี',free],void:['ยกเลิก',voids]};
+  const list=F[BF][1];
+  const byDay={};list.forEach(o=>{(byDay[o.day_id]=byDay[o.day_id]||[]).push(o)});
+  const dayOf=id=>DATA.R.days.find(d=>d.id===id);
+  const dayIds=Object.keys(byDay).sort((x,y)=>new Date(dayOf(y).opened_at)-new Date(dayOf(x).opened_at));
+  el.innerHTML=`<div class="kpis">
+    <div class="kpi"><span class="k">ใบเสร็จ</span><span class="v">${paid.length}</span><span class="small muted">${bowls} ชาม</span></div>
+    <div class="kpi"><span class="k">ยอดรวม (บาท)</span><span class="v">${baht(rev)}</span><span class="small muted">เฉลี่ย ${baht(paid.length?rev/paid.length:0)} / บิล</span></div>
+    <div class="kpi"><span class="k">เงินสด / QR</span><span class="v" style="font-size:20px">${baht(cash.reduce((a,o)=>a+o.total,0))} / ${baht(qr.reduce((a,o)=>a+o.total,0))}</span><span class="small muted">${cash.length} / ${qr.length} บิล</span></div>
+    <div class="kpi"><span class="k">รอเฉลี่ย</span><span class="v">${avgW==null?'–':avgW.toFixed(1)+' นาที'}</span><span class="small ${voids.length?'bad':'muted'}">ยกเลิก ${voids.length} · ฟรี ${free.reduce((a,o)=>a+qtyOf(o),0)} ชาม</span></div></div>
+  <div class="card" style="padding-top:10px">
+    <div class="bf">${Object.entries(F).map(([k,[n,arr]])=>`<button data-bf="${k}" class="${BF===k?'on':''}">${n} ${arr.length}</button>`).join('')}</div>
+    ${list.length?dayIds.map(id=>{const os=byDay[id],d=dayOf(id),sum=os.filter(o=>o.status!=='void').reduce((a,o)=>a+o.total,0);
+      return `<div class="dayhead"><span>${dshort(d.opened_at)}</span><span class="small muted">${os.length} บิล · ${baht(sum)} บาท</span></div>
+      <div class="list">${os.map(o=>{const w=waitMin(o),v=o.status==='void';return `<button data-o="${o.id}"><div class="bl"><div class="bt">
+        <div><b class="num">#${o.bill_no}</b> <span class="small muted">${hm(o.created_at)}${o.card?' · บัตร '+o.card:''}${w!=null?' · รอ '+w+' นาที':''}</span><span class="pp ${o.pay}">${o.pay==='cash'?'เงินสด':o.pay==='qr'?'QR':'ฟรี'}</span></div>
+        <div class="it ${v?'muted':''}">${esc(itemsText(o))}</div>
+        ${v?`<div class="small bad">ยกเลิก: ${esc(o.void_reason)}</div>`:o.pay==='free'&&o.note?`<div class="small muted">${esc(o.note)}</div>`:o.status==='waiting'?'<div class="small" style="color:var(--warn)">รอตัก</div>':''}</div>
+        <div class="amt"><span class="num" style="${v?'text-decoration:line-through;opacity:.6':''}">${baht(o.total)}</span>${o.pay==='cash'&&!v&&o.received>o.total?`<div class="small muted">รับ ${baht(o.received)}</div>`:''}</div></div></button>`}).join('')}</div>`}).join(''):'<p class="muted" style="margin:8px 0">ไม่มีใบเสร็จแบบนี้ในช่วงนี้</p>'}
+  </div>`;
+  el.querySelectorAll('[data-bf]').forEach(b=>b.onclick=()=>{BF=b.dataset.bf;renderBills()});
+  el.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>billSheet(all.find(o=>o.id===b.dataset.o)))}
 function billSheet(o){openSheet(`<div style="display:flex;flex-direction:column;gap:10px"><div class="row"><h2 style="font-size:18px">ใบเสร็จ #${o.bill_no}</h2><button data-close style="min-height:36px;padding:4px 12px">ปิด</button></div>
   <div class="small muted">${dlong(o.created_at)} ${hm(o.created_at)} · ${payLabel(o)}${o.card?' · บัตรคิว '+o.card:''}</div>
   ${o.status==='void'?`<p class="small bad" style="margin:0">ยกเลิก: ${esc(o.void_reason)}</p>`:o.served_at?`<p class="small muted" style="margin:0">ส่งแล้ว ${hm(o.served_at)} (รอ ${Math.max(0,Math.round((new Date(o.served_at)-new Date(o.created_at))/60000))} นาที)</p>`:''}
   <table>${o.lines.map(l=>`<tr><td>แจ่วหมู × ${l.qty}<div>${tags(l.opt).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div><div class="small muted">${MEATS.filter(([k])=>l.g[k]).map(([k,n])=>n+' '+l.g[k]+'g').join(' · ')}</div></td><td class="r num">${baht(l.price*l.qty)}</td></tr>`).join('')}
-  <tr><th>รวม</th><th class="r num">${baht(o.total)}</th></tr>${o.pay==='cash'?`<tr><td class="small muted">รับเงิน / ทอน</td><td class="r small muted">${baht(o.received)} / ${baht(o.received-o.total)}</td></tr>`:''}</table></div>`)}
+  <tr><th>รวม (${qtyOf(o)} ชาม)</th><th class="r num">${baht(o.total)}</th></tr>
+  ${o.status!=='void'?`<tr><td class="small muted">ต้นทุนหมู (ประมาณ)</td><td class="r small muted">${baht(meatCostOf(o))}</td></tr><tr><td class="small muted">ต้นทุนอื่น (${baht(S.other||0)}/ชาม)</td><td class="r small muted">${baht(qtyOf(o)*(S.other||0))}</td></tr><tr><td class="small">กำไรขั้นต้น</td><td class="r small num">${baht(o.total-meatCostOf(o)-qtyOf(o)*(S.other||0))}</td></tr>`:''}${o.pay==='cash'?`<tr><td class="small muted">รับเงิน / ทอน</td><td class="r small muted">${baht(o.received)} / ${baht(o.received-o.total)}</td></tr>`:''}</table></div>`)}
 
 /* ---------- เงินสด (แบบกะของ Loyverse) ---------- */
 async function renderCash(){const {rows,T}=DATA.C,el=$('t-cash');
