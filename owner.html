@@ -159,28 +159,30 @@ const $=id=>document.getElementById(id);
 const DEMO=new URLSearchParams(location.search).has('demo');
 function demoData(){const DM=[['neck'],['belly'],['liver']];let seed=20261214;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};const ri=(a,b)=>a+Math.floor(rnd()*(b-a+1));
   const id=()=>'x'+Math.floor(rnd()*1e12).toString(36)+Math.floor(rnd()*1e12).toString(36);
-  const G={neck:40,belly:25,liver:21},AG={neck:20,belly:20,liver:30},days=[],orders=[],pos=[],moves=[];
+  const G={neck:40,belly:25,liver:21},AG={neck:20,belly:20,liver:30},days=[],orders=[],pos=[],moves=[],carry={neck:0,belly:0,liver:0};
   const now=new Date(),start=new Date(now.getFullYear(),0,1),end=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1);
   for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){const w=d.getDay();if(w!==4&&w!==0)continue;
     const open=new Date(d);open.setHours(16,ri(0,40),0,0);const dayId=id(),wk=Math.floor((d-start)/(7*864e5));
     const n=Math.max(18,Math.round((w===0?42:32)+wk*0.35+ri(-8,8)));let cash=0,t=+open+20*60e3;
-    const buy={neck:ri(13,17)*100+200*Math.round(n/10),belly:ri(9,12)*100+100*Math.round(n/10),liver:ri(8,11)*100+100*Math.round(n/10)};
-    DM.forEach(([k])=>moves.push({id:id(),created_at:new Date(+open-30*60e3).toISOString(),cut:k,grams:buy[k],kind:'in',note:'พนักงานรับ'}));
+    const used={neck:0,belly:0,liver:0};
     for(let i=1;i<=n;i++){t+=ri(2,9)*60e3;const lines=[],nl=rnd()<0.12?2:1;
       for(let j=0;j<nl;j++){const opt={meat:{neck:true,belly:true,liver:rnd()>0.12},noVeg:rnd()<0.07,sep:rnd()<0.1,extra:rnd()<0.16,add:{neck:rnd()<0.06?1:0,belly:rnd()<0.04?1:0,liver:rnd()<0.03?1:0}};
         const sel=DM.map(m=>m[0]).filter(k=>opt.meat[k]),sum=sel.reduce((a,k)=>a+G[k],0),tot=G.neck+G.belly+G.liver,m=opt.extra?1.5:1,g={neck:0,belly:0,liver:0};
         sel.forEach(k=>g[k]=Math.round(G[k]/sum*tot*m));DM.forEach(([k])=>g[k]+=opt.add[k]*AG[k]);
         const qty=rnd()<0.18?2:1,price=69+(opt.extra?20:0)+(opt.add.neck+opt.add.belly+opt.add.liver)*10;lines.push({opt,qty,g,price})}
       const total=lines.reduce((a,l)=>a+l.price*l.qty,0),r=rnd(),free=r<0.025,pay=free?'free':r<0.62?'cash':'qr',voided=!free&&rnd()<0.015;
-      if(pay==='cash'&&!voided)cash+=total;
+      if(pay==='cash'&&!voided)cash+=total;if(!voided)lines.forEach(l=>DM.forEach(([k])=>used[k]+=l.g[k]*l.qty));
       orders.push({id:id(),day_id:dayId,bill_no:i,card:(i-1)%10+1,created_at:new Date(t).toISOString(),total:free?0:total,pay,received:pay==='cash'?Math.ceil(total/100)*100:free?0:total,
         status:voided?'void':'served',served_at:new Date(t+ri(2,11)*60e3).toISOString(),void_reason:voided?'กดผิด':null,note:free?(rnd()<0.5?'พนักงานกิน':'แจก/ชิม'):null,lines})}
     const ice=rnd()<0.7?[{id:id(),day_id:dayId,amount:ri(2,4)*10,note:'ค่าน้ำแข็ง',created_at:new Date(+open+3600e3).toISOString()}]:[];pos.push(...ice);
     const paid=ice.reduce((a,p)=>a+p.amount,0),expected=500+cash-paid,dr=rnd(),diff=dr<0.08?-ri(25,60):dr<0.25?ri(-10,10):0;
-    const close=new Date(t+40*60e3);days.push({id:dayId,opened_at:open.toISOString(),float_baht:500,closed_at:close.toISOString(),counted:expected+diff,expected,diff,meat_in:null,meat_left:null})}
+    /* ซื้อหมูก่อนเปิดร้าน: ใช้จริงมากกว่าสูตร 2–6% (เศษตัดแต่ง/ตักเกิน) เหลือยกไปวันขายถัดไป */
+    const left={},KG={neck:181,belly:185,liver:116};DM.forEach(([k])=>{const act=used[k]*(1+ri(2,6)/100),buy=Math.max(0,Math.ceil((act+ri(1,4)*100-carry[k])/100)*100);
+      left[k]=Math.max(0,Math.round(carry[k]+buy-act));carry[k]=left[k];if(buy)moves.push({id:id(),created_at:new Date(+open-30*60e3).toISOString(),cut:k,grams:buy,kind:'in',note:'พนักงานรับ',cost_baht:rnd()<0.1?null:Math.round(buy/1000*KG[k]*(1+ri(-4,6)/100))})});
+    const close=new Date(t+40*60e3);days.push({id:dayId,opened_at:open.toISOString(),float_baht:500,closed_at:close.toISOString(),counted:expected+diff,expected,diff,meat_in:null,meat_left:left})}
   return{days,orders,paid_outs:pos,stock_moves:moves,settings:[]}}
 function demoClient(){const DB=demoData();
-  const q=t=>{let rows=(DB[t]||[]).slice(),single=false;const b={select(){return b},gte(c,v){rows=rows.filter(r=>r[c]>=v);return b},lte(c,v){rows=rows.filter(r=>r[c]<=v);return b},eq(c,v){rows=rows.filter(r=>r[c]===v);return b},
+  const q=t=>{let rows=(DB[t]||[]).slice(),single=false;const b={select(){return b},gte(c,v){rows=rows.filter(r=>r[c]>=v);return b},lte(c,v){rows=rows.filter(r=>r[c]<=v);return b},lt(c,v){rows=rows.filter(r=>r[c]<v);return b},eq(c,v){rows=rows.filter(r=>r[c]===v);return b},
     in(c,v){rows=rows.filter(r=>v.includes(r[c]));return b},not(c,op,v){rows=rows.filter(r=>r[c]!=null);return b},order(c,o){if(b._o)return b;b._o=1;const a=!o||o.ascending!==false;rows.sort((x,y)=>(x[c]>y[c]?1:-1)*(a?1:-1));return b},limit(n){rows=rows.slice(0,n);return b},range(a,z){rows=rows.slice(a,z+1);return b},
     maybeSingle(){single=true;return b},insert(x){(DB[t]=DB[t]||[]).push(...[].concat(x).map(r=>Object.assign({id:Math.random().toString(36),created_at:new Date().toISOString()},r)));rows=null;return b},
     upsert(x){if(t==='settings'){DB.settings=[x]}rows=null;return b},then(res,rej){return Promise.resolve({data:single?(rows&&rows[0])||null:rows,error:null}).then(res,rej)}};return b};
@@ -227,6 +229,9 @@ function drawPeriod(){document.querySelectorAll('#presets button').forEach(b=>b.
 
 /* ---------- ดึงข้อมูลช่วง + ช่วงก่อนหน้า (ไว้เทียบ %) ---------- */
 async function fetchAll(mk){const out=[];for(let i=0;;i+=1000){const {data,error}=await mk().range(i,i+999);if(error)throw error;out.push(...(data||[]));if(!data||data.length<1000)return out}}
+/* รับเข้าในงวด + หมูยกมาจากวันขายสุดท้ายก่อนงวด (ไว้คิดใช้จริงเทียบตามสูตร) */
+async function fetchStock(from,to){const [moves,{data:pd}]=await Promise.all([fetchAll(()=>SB.from('stock_moves').select('*').eq('kind','in').gte('created_at',from.toISOString()).lte('created_at',to.toISOString()).order('created_at')),
+    SB.from('days').select('*').lt('opened_at',from.toISOString()).not('closed_at','is',null).order('opened_at',{ascending:false}).limit(1)]);return{moves,prevDay:(pd||[])[0]||null}}
 async function fetchRange(from,to){const days=await fetchAll(()=>SB.from('days').select('*').gte('opened_at',from.toISOString()).lte('opened_at',to.toISOString()).order('opened_at'));
   const ids=days.map(d=>d.id);if(!ids.length)return{days:[],orders:[],pos:[]};
   const [orders,pos]=await Promise.all([fetchAll(()=>SB.from('orders').select('*').in('day_id',ids).order('created_at',{ascending:false}).order('id')),fetchAll(()=>SB.from('paid_outs').select('*').in('day_id',ids).order('id'))]);
@@ -241,9 +246,9 @@ function calc(R){const rows=R.days.map(d=>{const os=R.orders.filter(o=>o.day_id=
   return{rows,T}}
 async function refresh(){if(!P.from)return;$('live').textContent='กำลังโหลด…';$('live').className='pill';
   try{const [pf,pt]=prevRange();
-    const [{data:set},cur,prev]=await Promise.all([SB.from('settings').select('data').eq('id',1).maybeSingle(),fetchRange(P.from,P.to),fetchRange(pf,pt)]);
+    const [{data:set},cur,prev,stk]=await Promise.all([SB.from('settings').select('data').eq('id',1).maybeSingle(),fetchRange(P.from,P.to),fetchRange(pf,pt),fetchStock(P.from,P.to)]);
     if(set&&set.data)S=Object.assign(S,set.data);
-    DATA={R:cur,C:calc(cur),PC:calc(prev)};render();
+    DATA={R:cur,C:calc(cur),PC:calc(prev),ST:stk};render();
     $('live').textContent='อัปเดตสด · '+hm(Date.now());$('live').className='pill ok'}
   catch(e){$('live').textContent='โหลดไม่สำเร็จ';$('live').className='pill warn'}}
 function render(){if(tab==='sum')renderSum();else if(tab==='bills')renderBills();else if(tab==='cash')renderCash();else if(tab==='stock')loadStock();else if(tab==='set')fillSettings()}
@@ -407,6 +412,7 @@ const COLS={
   ['opt_extra','1 = พิเศษ'],['opt_no_neck','1 = ไม่ใส่สันคอ'],['opt_no_belly','1 = ไม่ใส่สามชั้น'],['opt_no_liver','1 = ไม่ใส่ตับ'],['opt_no_veg','1 = ไม่ใส่ผัก'],['opt_soup_separate','1 = แยกน้ำ'],
   ['add_neck','จำนวนครั้งที่เพิ่มสันคอ'],['add_belly','จำนวนครั้งที่เพิ่มสามชั้น'],['add_liver','จำนวนครั้งที่เพิ่มตับ'],['neck_g','สันคอทั้งรายการ (กรัม)'],['belly_g','สามชั้นทั้งรายการ (กรัม)'],['liver_g','ตับทั้งรายการ (กรัม)'],
   ['cogs_theoretical','ต้นทุนขายตามสูตรของรายการ (บาท)']],
+ cash_book:[['date','วันที่'],['time','เวลา'],['description','รายการ'],['category','หมวดตามอภิธานศัพท์'],['receipts','รับ (บาท)'],['payments','จ่าย (บาท) ว่าง = ไม่ได้ใส่ราคา'],['source','ที่มา: pos, stock, paid_out, settings'],['estimate','1 = ตัวเลขจากหน้าตั้งค่า ไม่ใช่ที่จ่ายจริง']],
  daily_summary:[['business_date','วันขาย'],['weekday','วันในสัปดาห์'],['day_status','closed = ปิดร้านแล้ว, open = ยังไม่ปิด'],['receipts','จำนวนบิลที่ขาย'],['qty','ชามที่ขาย'],['comp_qty','ชามฟรี'],
   ['cash','รับเงินสด'],['qr','รับโอน/QR'],['revenue','รายได้จากการขาย'],['cogs','ต้นทุนขายตามสูตร'],['gross_profit','กำไรขั้นต้น'],['rent','ค่าเช่าที่'],['wage','ค่าแรง'],['petty_expense','ค่าใช้จ่ายเบ็ดเตล็ดหน้าร้าน'],
   ['selling_expense','ต้นทุนในการจัดจำหน่าย = rent + wage + petty_expense'],['net_profit','กำไร (ขาดทุน) สุทธิ'],['cash_diff','เงินขาด/เกิน (ลบ = ขาด)'],['neck_g','สันคอที่ใช้ (กรัม)'],['belly_g','สามชั้นที่ใช้ (กรัม)'],['liver_g','ตับที่ใช้ (กรัม)']]};
@@ -431,6 +437,21 @@ function dictCsv(){const out=[['file','column','description_th']];Object.entries
   out.push(['all','(ต้นทุนตามสูตร)','กรัมตามสูตรตัก × ราคาต่อกก.ในหน้าตั้งค่า + วัตถุดิบอื่น '+S.other+' บาท/ชาม (รวมชามฟรี)']);
   saveCsv((DEMO?'DEMO_':'')+'jaewhon_columns.csv',out)}
 
+
+/* ---------- ใช้จริงเทียบตามสูตร: ใช้จริง = ยกมา + รับเข้า − เหลือ (หมูเหลือที่ชั่งตอนปิดร้าน) ---------- */
+function avt(){const st=DATA.ST,rows=DATA.C.rows,T=DATA.C.T;if(!st||!rows.length)return null;const begin=st.prevDay&&st.prevDay.meat_left,end=rows.at(-1).d.meat_left;
+  return MEATS.map(([k,nm])=>{const mv=st.moves.filter(m=>m.cut===k),rec=mv.reduce((a,m)=>a+m.grams,0),cg=mv.filter(m=>m.cost_baht!=null),cost=cg.reduce((a,m)=>a+Number(m.cost_baht),0),cgG=cg.reduce((a,m)=>a+m.grams,0);
+    const bKnown=!!(begin&&begin[k]!=null),b=bKnown?begin[k]:0,e=end&&end[k]!=null?end[k]:null,actual=e==null?null:b+rec-e,theo=T.g[k];
+    return{k,nm,b,bKnown,rec,e,actual,theo,varPct:actual==null||!theo?null:(actual-theo)/theo,ppk:cgG?cost/cgG*1000:null,missing:mv.length-cg.length,n:mv.length}})}
+/* ---------- รายงานเงินสดรับ-จ่าย (เรียงตามเวลา) ---------- */
+function cashBook(){const out=[],rows=DATA.C.rows;
+  rows.forEach(r=>{const t=new Date(r.d.opened_at);if(r.cash)out.push({t,desc:'ขายสินค้า รับเงินสด ('+r.bills+' บิล)',cat:'รายได้จากการขาย',rin:r.cash,src:'pos'});if(r.qr)out.push({t,desc:'ขายสินค้า รับโอน/QR',cat:'รายได้จากการขาย',rin:r.qr,src:'pos'});
+    if(r.rent)out.push({t,desc:'ค่าเช่าที่ (ตามตั้งค่า)',cat:'ต้นทุนในการจัดจำหน่าย',rout:r.rent,src:'settings',est:1});if(r.wage)out.push({t,desc:'ค่าแรง (ตามตั้งค่า)',cat:'ต้นทุนในการจัดจำหน่าย',rout:r.wage,src:'settings',est:1})});
+  (DATA.ST?DATA.ST.moves:[]).forEach(m=>{const nm=(MEATS.find(x=>x[0]===m.cut)||[,m.cut])[1];out.push({t:new Date(m.created_at),desc:'ซื้อหมู'+nm+' '+(m.grams/1000).toFixed(2)+' กก.'+(m.cost_baht==null?' (ไม่ได้ใส่ราคา)':''),cat:'ซื้อวัตถุดิบ',rout:m.cost_baht==null?null:Number(m.cost_baht),src:'stock'})});
+  DATA.R.pos.forEach(p=>out.push({t:new Date(p.created_at),desc:p.note||'ค่าใช้จ่ายหน้าร้าน',cat:'ค่าใช้จ่ายเบ็ดเตล็ดหน้าร้าน',rout:p.amount,src:'paid_out'}));
+  return out.sort((a,b)=>a.t-b.t)}
+function cashBookCsv(){const out=[COLS.cash_book.map(c=>c[0])];cashBook().forEach(e=>out.push([ymd(e.t),pad2(e.t.getHours())+':'+pad2(e.t.getMinutes()),e.desc,e.cat,e.rin??'',e.rout??'',e.src,e.est?1:0]));saveCsv(fileName('cash_book'),out)}
+
 /* ---------- เมนูรายงาน ---------- */
 function reportMenu(){const pn=periodName(),st=periodStatus(DATA.C.rows),opt=(id,t,d)=>`<button id="${id}" style="text-align:left;min-height:60px"><b>${t}</b><div class="small muted">${d}</div></button>`;
   openSheet(`<div style="display:flex;flex-direction:column;gap:10px"><div class="row"><h2 style="font-size:18px">รายงาน</h2><button data-close style="min-height:36px;padding:4px 12px">ปิด</button></div>
@@ -440,8 +461,9 @@ function reportMenu(){const pn=periodName(),st=periodStatus(DATA.C.rows),opt=(id
   ${opt('rmRc','receipts · 1 แถว = 1 บิล','ช่องทางจ่าย ยอดต่อบิล เวลารอ บิลยกเลิก')}
   ${opt('rmIt','receipt_items · 1 แถว = 1 รายการในบิล','ละเอียดที่สุด ตัวเลือก ช่วงเวลาขาย วัตถุดิบที่ใช้')}
   ${opt('rmDs','daily_summary · 1 แถว = 1 วันขาย','งบรายวัน เงินขาด/เกิน วัตถุดิบต่อวัน')}
-  ${opt('rmDict','คำอธิบายคอลัมน์','ความหมายของทุกคอลัมน์ในสามไฟล์')}</div>`);
-  const go=(id,f)=>$(id).onclick=()=>{closeSheet();f()};go('rmPdf',openReport);go('rmRc',receiptsCsv);go('rmIt',itemsCsv);go('rmDs',dailyCsv);go('rmDict',dictCsv)}
+  ${opt('rmCb','cash_book · รายงานเงินสดรับ-จ่าย','รับจากการขาย จ่ายซื้อวัตถุดิบและค่าใช้จ่าย เรียงตามเวลา')}
+  ${opt('rmDict','คำอธิบายคอลัมน์','ความหมายของทุกคอลัมน์ในทุกไฟล์')}</div>`);
+  const go=(id,f)=>$(id).onclick=()=>{closeSheet();f()};go('rmPdf',openReport);go('rmRc',receiptsCsv);go('rmIt',itemsCsv);go('rmDs',dailyCsv);go('rmCb',cashBookCsv);go('rmDict',dictCsv)}
 function openReport(){if(!DATA)return;$('rptDoc').innerHTML=reportHtml();$('rpt').hidden=false;$('rpt').scrollTop=0}
 $('rptClose').onclick=()=>{$('rpt').hidden=true};
 $('rptPrint').onclick=()=>{const t=document.title,pn=periodName(),st=periodStatus(DATA.C.rows);document.title=(DEMO?'ทดลอง-':'')+'แจ่วฮ้อน-'+pn.kind+'-'+pn.code+(st.closed?'':'-เบื้องต้น');try{window.print()}catch(e){}setTimeout(()=>document.title=t,1000)};
@@ -454,6 +476,7 @@ function changeNotes(A,B,rows){if(!B.days)return['ไม่มีงวดก่
   const pp=[['Food cost %',A.foodPct,B.foodPct,-1],['Prime cost %',A.primePct,B.primePct,-1],['อัตรากำไรสุทธิ',A.npPct,B.npPct,1]];
   pp.forEach(([n,a,b,dir])=>{if(a==null||b==null)return;const d=(a-b)*100;if(Math.abs(d)<2)return;out.push({w:Math.abs(d)*5,good:d*dir>0,t:`${n} ${d>0?'เพิ่มขึ้น':'ลดลง'} ${Math.abs(d).toFixed(1)} จุด (${(b*100).toFixed(1)}% → ${(a*100).toFixed(1)}%)`})});
   const gr=(a,b)=>b?(a-b)/Math.abs(b):0;if(gr(A.cogs,B.cogs)-gr(A.rev,B.rev)>0.03)out.push({w:99,good:false,t:`ต้นทุนขายโต ${(gr(A.cogs,B.cogs)*100).toFixed(0)}% เร็วกว่ารายได้ที่โต ${(gr(A.rev,B.rev)*100).toFixed(0)}% ควรดูราคาวัตถุดิบหรือการตักเกินสูตร`});
+  (avt()||[]).forEach(a=>{if(a.varPct!=null&&a.varPct>0.05)out.push({w:97,good:false,t:`หมู${a.nm} ใช้จริงเกินสูตร ${(a.varPct*100).toFixed(1)}% เกินเกณฑ์ 3% ควรดูการตัก ของเสีย หรือของหาย`})});
   const off=rows.filter(r=>r.diff!=null&&Math.abs(r.diff)>20);if(off.length)out.push({w:98,good:false,t:`เงินสดต่างเกิน 20 บาท ${off.length} วัน: `+off.map(r=>dshort(r.d.opened_at)+' '+(r.diff>0?'+':'')+baht(r.diff)).join(' · ')});
   return out.length?out.sort((a,b)=>b.w-a.w).slice(0,7):['ไม่มีรายการใดเปลี่ยนเกิน 10% จากงวดก่อน']}
 
@@ -481,10 +504,10 @@ function reportHtml(){const {rows,T}=DATA.C,PT=DATA.PC.T,PR=DATA.PC.rows,n=rows.
   const notes=changeNotes(A,B,rows),plan=buyPlan(rows),kg=g=>(g/1000).toFixed(2),totalBowls=T.bowls+T.free;
   const months=(P.to-P.from)/864e5>45;let detail;
   if(months){const g={};rows.forEach(r=>{const d=new Date(r.d.opened_at),k=d.getFullYear()+'-'+pad2(d.getMonth()+1);const x=g[k]=g[k]||{d,n:0,bowls:0,rev:0,cogs:0,np:0};x.n++;x.bowls+=r.bowls;x.rev+=r.rev;x.cogs+=r.meat+r.other;x.np+=r.profit});
-    detail=`<h2>6. รายละเอียดรายเดือน</h2><table><thead><tr><th>เดือน</th><th class="r">วันขาย</th><th class="r">ชาม</th><th class="r">รายได้</th><th class="r">กำไรขั้นต้น</th><th class="r">กำไรสุทธิ</th><th class="r">Food cost %</th><th class="r">อัตรากำไรสุทธิ</th></tr></thead>
+    detail=`<h2>7. รายละเอียดรายเดือน</h2><table><thead><tr><th>เดือน</th><th class="r">วันขาย</th><th class="r">ชาม</th><th class="r">รายได้</th><th class="r">กำไรขั้นต้น</th><th class="r">กำไรสุทธิ</th><th class="r">Food cost %</th><th class="r">อัตรากำไรสุทธิ</th></tr></thead>
     ${Object.values(g).map(x=>`<tr><td>${x.d.toLocaleDateString('th-TH',{month:'short',year:'2-digit'})}</td><td class="r">${x.n}</td><td class="r num">${baht(x.bowls)}</td><td class="r num">${baht(x.rev)}</td><td class="r num">${baht(x.rev-x.cogs)}</td><td class="r num" style="${x.np<0?'color:'+C:''}">${baht(x.np)}</td><td class="r">${pct(x.cogs,x.rev)}</td><td class="r">${pct(x.np,x.rev)}</td></tr>`).join('')}
     <tr style="font-weight:600;background:#eef1ed"><td>รวม</td><td class="r">${n}</td><td class="r num">${baht(A.bowls)}</td><td class="r num">${baht(A.rev)}</td><td class="r num">${baht(A.gp)}</td><td class="r num">${baht(A.np)}</td><td class="r">${pc(A.foodPct)}</td><td class="r">${pc(A.npPct)}</td></tr></table>`}
-  else detail=`<h2>6. รายละเอียดรายวัน</h2><div style="overflow-x:auto"><table style="min-width:520px"><thead><tr><th>วันขาย</th><th class="r">ชาม</th><th class="r">เงินสด</th><th class="r">QR</th><th class="r">รายได้</th><th class="r">กำไรขั้นต้น</th><th class="r">กำไรสุทธิ</th><th class="r">เงินขาด/เกิน</th></tr></thead>
+  else detail=`<h2>7. รายละเอียดรายวัน</h2><div style="overflow-x:auto"><table style="min-width:520px"><thead><tr><th>วันขาย</th><th class="r">ชาม</th><th class="r">เงินสด</th><th class="r">QR</th><th class="r">รายได้</th><th class="r">กำไรขั้นต้น</th><th class="r">กำไรสุทธิ</th><th class="r">เงินขาด/เกิน</th></tr></thead>
     ${rows.map(r=>`<tr><td>${dshort(r.d.opened_at)}${r.d.closed_at?'':' <span style="color:'+W+'">(ยังไม่ปิด)</span>'}</td><td class="r num">${r.bowls}</td><td class="r num">${baht(r.cash)}</td><td class="r num">${baht(r.qr)}</td><td class="r num">${baht(r.rev)}</td><td class="r num">${baht(r.rev-r.meat-r.other)}</td><td class="r num" style="${r.profit<0?'color:'+C:''}">${baht(r.profit)}</td><td class="r num" style="${r.diff!=null&&Math.abs(r.diff)>20?'color:'+C:''}">${r.diff==null?'–':(r.diff>0?'+':'')+baht(r.diff)}</td></tr>`).join('')}
     <tr style="font-weight:600;background:#eef1ed"><td>รวม</td><td class="r num">${A.bowls}</td><td class="r num">${baht(A.cash)}</td><td class="r num">${baht(A.qr)}</td><td class="r num">${baht(A.rev)}</td><td class="r num">${baht(A.gp)}</td><td class="r num">${baht(A.np)}</td><td class="r num">${T.short||T.over?(T.over-T.short>0?'+':'')+baht(T.over-T.short):'–'}</td></tr></table></div>`;
   const voids=rows.reduce((a,r)=>a+r.voids,0),closed=rows.filter(r=>r.d.closed_at).length;
@@ -500,10 +523,14 @@ function reportHtml(){const {rows,T}=DATA.C,PT=DATA.PC.T,PR=DATA.PC.rows,n=rows.
     <tr style="font-weight:600"><td colspan="5">ต้นทุนในการจัดจำหน่าย</td></tr>${L('ค่าเช่าที่',A.rent,B.rent,{ind:1,cost:1})}${L('ค่าแรง',A.wage,B.wage,{ind:1,cost:1})}${L('ค่าใช้จ่ายเบ็ดเตล็ดหน้าร้าน',A.paid,B.paid,{ind:1,cost:1})}${L('รวมต้นทุนในการจัดจำหน่าย',A.selling,B.selling,{tot:1,cost:1})}
     ${L('ค่าใช้จ่ายในการบริหาร (ยังไม่ได้บันทึก)',0,0,{na:1})}
     <tr style="font-weight:700;border-top:2px solid #1b201c"><td>กำไร (ขาดทุน) สุทธิ</td><td class="r num" style="color:${A.np<0?C:Gn}">${baht(A.np)}</td><td class="r">${pct(A.np,A.rev)}</td><td class="r num" style="color:${M}">${hasPrev?baht(B.np):'–'}</td><td class="r">${chg(A.np,B.np)}</td></tr></table></div>
-  <div class="rsec"><h2>3. การใช้วัตถุดิบ</h2><table><thead><tr><th>วัตถุดิบ</th><th class="r">ใช้รวม (กก.)</th><th class="r">เฉลี่ย/วันขาย (กก.)</th><th class="r">ต่อชาม (ก.)</th><th class="r">มูลค่าตามสูตร (บาท)</th></tr></thead>
-    ${MEATS.map(([k,nm])=>`<tr><td>หมู${nm}</td><td class="r num">${kg(T.g[k])}</td><td class="r num">${kg(T.g[k]/n)}</td><td class="r num">${totalBowls?(T.g[k]/totalBowls).toFixed(0):'–'}</td><td class="r num">${baht(T.g[k]*(S.kg[k]||0)/1000)}</td></tr>`).join('')}
-    <tr><td>ถ้วยและวัตถุดิบอื่น (ชุด)</td><td class="r num">${baht(totalBowls)}</td><td class="r num">${(totalBowls/n).toFixed(0)}</td><td class="r">–</td><td class="r num">${baht(A.other)}</td></tr></table>
-    <p style="font-size:12px;color:${M};margin:6px 0 0">ใช้จริงเทียบตามสูตร: ยังคำนวณไม่ได้ จนกว่าจะบันทึกราคาที่จ่ายซื้อจริงตอนรับของ${top.length?' · ตัวเลือกที่สั่งบ่อย: '+top.map(([t,c])=>esc(t)+' '+(c/totalBowls*100).toFixed(0)+'%').join(' · '):''}</p></div>
+  <div class="rsec"><h2>3. การใช้วัตถุดิบ: ใช้จริงเทียบตามสูตร</h2>${(()=>{const av=avt();if(!av)return '';const k3=g=>g==null?'–':(g/1000).toFixed(2),miss=av.reduce((x,a)=>x+a.missing,0),nmv=av.reduce((x,a)=>x+a.n,0);
+    const vc=v=>v==null?M:v>0.05?C:v>0.03?W:Gn;
+    return `<div style="overflow-x:auto"><table style="min-width:560px"><thead><tr><th>วัตถุดิบ (กก.)</th><th class="r">ยกมา</th><th class="r">รับเข้า</th><th class="r">เหลือ</th><th class="r">ใช้จริง</th><th class="r">ตามสูตร</th><th class="r">ส่วนต่าง</th><th class="r">ต่อชาม (ก.)</th><th class="r">ราคาซื้อ/กก.</th></tr></thead>
+    ${av.map(a=>`<tr><td>หมู${a.nm}</td><td class="r num">${a.bKnown?k3(a.b):'0*'}</td><td class="r num">${k3(a.rec)}</td><td class="r num">${k3(a.e)}</td><td class="r num">${k3(a.actual)}</td><td class="r num">${k3(a.theo)}</td>
+      <td class="r num" style="color:${vc(a.varPct)};font-weight:600">${a.varPct==null?'–':(a.varPct>0?'+':'')+(a.varPct*100).toFixed(1)+'%'}</td><td class="r num">${totalBowls?(a.theo/totalBowls).toFixed(0):'–'}</td>
+      <td class="r num">${a.ppk==null?'–':baht(a.ppk)}<span style="color:${M};font-size:11px"> / ตั้ง ${S.kg[a.k]}</span></td></tr>`).join('')}</table></div>
+    <p style="font-size:12px;color:${M};margin:6px 0 0">ใช้จริง = ยกมา + รับเข้า − เหลือ (หมูเหลือที่ชั่งตอนปิดร้านวันขายสุดท้าย) · ส่วนต่างบวก = ใช้เกินสูตร (เศษตัดแต่ง ตักเกิน ของเสีย ของหาย) · เกณฑ์อ้างอิงของเสียไม่เกิน 3%${av.some(a=>!a.bKnown)?' · *ไม่มีข้อมูลหมูยกมา ถือเป็น 0':''}${av.some(a=>a.e==null)?' · วันขายสุดท้ายไม่ได้ชั่งหมูเหลือ จึงคำนวณใช้จริงไม่ได้':''}${miss?` · รับเข้า ${miss} จาก ${nmv} รายการไม่ได้ใส่ราคา`:''}${nmv?'':' · ไม่มีบันทึกรับของในงวดนี้'}</p>
+    <p style="font-size:12px;color:${M};margin:4px 0 0">ถ้วยและวัตถุดิบอื่น ${baht(totalBowls)} ชุด มูลค่าตามสูตร ${baht(A.other)} บาท${top.length?' · ตัวเลือกที่สั่งบ่อย: '+top.map(([t,c])=>esc(t)+' '+(c/totalBowls*100).toFixed(0)+'%').join(' · '):''}</p>`})()}</div>
   <div class="rsec"><h2>4. แผนซื้อวัตถุดิบต่อวันขาย</h2><table><thead><tr><th>วัน</th><th class="r">วันขายในงวด</th><th class="r">ชามเฉลี่ย</th>${MEATS.map(([,nm])=>`<th class="r">${nm} (กก.)</th>`).join('')}</tr></thead>
     ${plan.map(p=>`<tr><td>${WDTH[p.w]}${p.n<4?` <span style="color:${W};font-size:11.5px">ข้อมูลน้อย</span>`:''}</td><td class="r">${p.n}</td><td class="r num">${p.bowls.m.toFixed(0)}</td>${MEATS.map(([k])=>`<td class="r num"><b>${kg(p.meat[k].s)}</b> <span style="color:${M};font-size:11.5px">เฉลี่ย ${kg(p.meat[k].m)}</span></td>`).join('')}</tr>`).join('')}</table>
     <p style="font-size:12px;color:${M};margin:6px 0 0">ตัวหนา = ควรเตรียม = ค่าเฉลี่ย + 1.65 × ส่วนเบี่ยงเบนมาตรฐาน (พอสำหรับราว 95% ของวันขาย) · ยังไม่รวมเศษตัดแต่งและของเสีย · เชื่อถือได้เมื่อมีอย่างน้อย 4 วันขายต่อวันในสัปดาห์</p></div>
@@ -511,6 +538,14 @@ function reportHtml(){const {rows,T}=DATA.C,PT=DATA.PC.T,PR=DATA.PC.rows,n=rows.
     <tr><td>วันขายที่ปิดร้านและนับเงินแล้ว</td><td class="r">${closed} / ${n} วัน</td></tr>
     <tr><td>เงินขาดรวม</td><td class="r num" style="color:${T.short?C:'inherit'}">${baht(T.short)}</td></tr><tr><td>เงินเกินรวม</td><td class="r num">${baht(T.over)}</td></tr>
     <tr><td>บิลยกเลิก</td><td class="r">${voids} บิล</td></tr><tr><td>ชามฟรี</td><td class="r">${T.free} ชาม</td></tr></table></div>
+  <div class="rsec"><h2>6. สรุปเงินสดรับ-จ่าย</h2>${(()=>{const cb=cashBook(),sum=f=>cb.filter(f).reduce((x,e)=>x+(e.rin||0)-(e.rout||0),0),out=f=>cb.filter(f).reduce((x,e)=>x+(e.rout||0),0);
+    const buy=out(e=>e.cat==='ซื้อวัตถุดิบ'),pet=out(e=>e.src==='paid_out'),est=out(e=>e.est),miss=cb.filter(e=>e.cat==='ซื้อวัตถุดิบ'&&e.rout==null).length,tin=A.cash+A.qr,tout=buy+pet+est;
+    return `<table><tr><td>รับจากการขาย – เงินสด</td><td class="r num">${baht(A.cash)}</td></tr><tr><td>รับจากการขาย – โอน/QR</td><td class="r num">${baht(A.qr)}</td></tr>
+    <tr style="font-weight:600;background:#eef1ed"><td>รวมรับ</td><td class="r num">${baht(tin)}</td></tr>
+    <tr><td>จ่ายซื้อวัตถุดิบ${miss?` <span style="color:${W};font-size:12px">(ไม่มีราคา ${miss} รายการ)</span>`:''}</td><td class="r num">${baht(buy)}</td></tr><tr><td>จ่ายค่าใช้จ่ายเบ็ดเตล็ดหน้าร้าน</td><td class="r num">${baht(pet)}</td></tr>
+    <tr><td>ค่าเช่าที่และค่าแรง (ตามตั้งค่า)</td><td class="r num">${baht(est)}</td></tr><tr style="font-weight:600;background:#eef1ed"><td>รวมจ่าย</td><td class="r num">${baht(tout)}</td></tr>
+    <tr style="font-weight:700;border-top:2px solid #1b201c"><td>รับสูงกว่าจ่าย</td><td class="r num" style="color:${tin-tout<0?C:Gn}">${baht(tin-tout)}</td></tr></table>
+    <p style="font-size:12px;color:${M};margin:6px 0 0">นับตามเงินที่รับและจ่ายจริงในงวด จึงต่างจากกำไรสุทธิที่คิดต้นทุนตามสูตร · รายการทีละบรรทัดอยู่ในไฟล์ cash_book</p>`})()}</div>
   <div>${detail}</div>
   <div style="font-size:11.5px;color:${M};border-top:1px solid #d9dfd8;padding-top:6px">หมายเหตุ: รายงานเพื่อการบริหาร จัดทำจากข้อมูลระบบขาย บันทึกตามวันขาย ไม่ได้ผ่านการตรวจสอบบัญชี และไม่ใช่งบการเงินสำหรับยื่นภาษี ·
     ต้นทุนขายคิดตามสูตร: กรัมตามสูตรตัก × ราคาต่อกก. (สันคอ ${S.kg.neck} · สามชั้น ${S.kg.belly} · ตับ ${S.kg.liver} บาท) + วัตถุดิบอื่น ${S.other} บาท/ชาม รวมชามฟรี · ค่าเช่าที่และค่าแรงคิดต่อวันขายตามหน้าตั้งค่า · ยังไม่รวมค่าแก๊สและค่าเดินทาง · คำศัพท์และสูตรตามเอกสาร "มาตรฐานรายงานและข้อมูล แจ่วฮ้อน"</div>`}

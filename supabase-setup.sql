@@ -104,6 +104,7 @@ create table if not exists public.stock_moves (
   kind text not null check (kind in ('in','count')),
   note text
 );
+alter table public.stock_moves add column if not exists cost_baht numeric(10,2);
 alter table public.stock_moves enable row level security;
 drop policy if exists "stock_moves read" on public.stock_moves;
 drop policy if exists "stock_moves insert" on public.stock_moves;
