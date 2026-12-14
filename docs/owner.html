@@ -315,12 +315,32 @@ function chartSvg(rows,key){if(!rows.length)return '';const vals=rows.map(r=>key
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="กราฟรายวัน"><line x1="10" x2="${W-10}" y1="${zero}" y2="${zero}" stroke="var(--line)"/>`+rows.map((r,i)=>{const v=vals[i],h=Math.abs(v)/max*(neg?H/2-pad:H-pad*2),x=10+i*step+(step-bw)/2,y=v>=0?zero-h:zero;
     return `<rect x="${x}" y="${y}" width="${bw}" height="${Math.max(h,1)}" rx="4" fill="${v<0?'var(--chili)':'var(--herb)'}" opacity=".85"/><text x="${x+bw/2}" y="${v>=0?y-8:y+h+24}" text-anchor="middle" font-size="22" fill="var(--ink)" font-family="Mitr">${baht(v)}</text>`+
       (rows.length<=14?`<text x="${x+bw/2}" y="${H-8}" text-anchor="middle" font-size="20" fill="var(--muted)">${new Date(r.d.opened_at).getDate()}/${new Date(r.d.opened_at).getMonth()+1}</text>`:'')}).join('')+'</svg>'}
+/* ช่วงขายดี / ขายไม่ดี: ชามเฉลี่ยต่อวันขาย แยกวันในสัปดาห์ × ชั่วโมง (ไว้หาช่วงลองจัดโปร) */
+const WDN=['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัส','ศุกร์','เสาร์'];
+function slowCard(rows){if(rows.length<2)return '';const dayW={},nDays={};rows.forEach(r=>{const w=new Date(r.d.opened_at).getDay();dayW[r.d.id]=w;nDays[w]=(nDays[w]||0)+1});
+  const cell={},byW={};let hMin=24,hMax=0;
+  DATA.R.orders.forEach(o=>{if(o.status==='void'||o.pay==='free'||dayW[o.day_id]==null)return;const w=dayW[o.day_id],h=new Date(o.created_at).getHours(),q=o.lines.reduce((a,l)=>a+l.qty,0);
+    cell[w+'-'+h]=(cell[w+'-'+h]||0)+q;byW[w]=(byW[w]||0)+q;hMin=Math.min(hMin,h);hMax=Math.max(hMax,h)});
+  const ws=Object.keys(nDays).map(Number).filter(w=>byW[w]).sort((a,b)=>((a+6)%7)-((b+6)%7));if(!ws.length)return '';
+  const hs=[];for(let h=hMin;h<=hMax;h++)hs.push(h);const avg=(w,h)=>(cell[w+'-'+h]||0)/nDays[w];
+  const all=[];ws.forEach(w=>hs.forEach(h=>all.push({w,h,v:avg(w,h)})));const mx=Math.max(...all.map(x=>x.v))||1;
+  /* ช่วงขายน้อยสุด: ไม่นับชั่วโมงแรกกับสุดท้ายที่ร้านอาจเพิ่งเปิดหรือกำลังปิด */const inner=all.filter(x=>x.h>hMin&&x.h<hMax&&x.v>0),pool=inner.length?inner:all.filter(x=>x.v>0);
+  const lo=pool.reduce((a,x)=>x.v<a.v?x:a,pool[0]),hi=all.reduce((a,x)=>x.v>a.v?x:a,all[0]);
+  const dayAvg=w=>byW[w]/nDays[w],best=ws.reduce((a,w)=>dayAvg(w)>dayAvg(a)?w:a,ws[0]),worst=ws.reduce((a,w)=>dayAvg(w)<dayAvg(a)?w:a,ws[0]);
+  const col=v=>`background:color-mix(in srgb,var(--herb) ${Math.round(8+v/mx*80)}%,var(--surface));color:${v/mx>0.55?'var(--surface)':'var(--ink)'}`;
+  return `<div class="card"><h2>ช่วงขายดี / ขายไม่ดี</h2>
+    <p style="margin:0">ช่วงขายน้อยสุด: <b>${WDN[lo.w]} ${lo.h}:00–${lo.h+1}:00</b> เฉลี่ย <b class="num">${lo.v.toFixed(1)}</b> ชาม/ชม. น้อยกว่าช่วงพีค (${WDN[hi.w]} ${hi.h}:00) <b>${Math.round((1-lo.v/hi.v)*100)}%</b> เหมาะลองจัดโปร</p>
+    ${ws.length>1?`<p class="small muted" style="margin:0">ต่อวันขาย: ${ws.map(w=>`${WDN[w]} ${dayAvg(w).toFixed(0)} ชาม (${nDays[w]} วัน)`).join(' · ')}${best!==worst?` · ${WDN[worst]}น้อยกว่า ${Math.round((1-dayAvg(worst)/dayAvg(best))*100)}%`:''}</p>`:''}
+    <div style="overflow-x:auto"><table style="min-width:${80+hs.length*44}px;border-collapse:separate;border-spacing:3px;font-size:13px"><tr><th style="border:0"></th>${hs.map(h=>`<th class="r" style="border:0;text-align:center;font-weight:400;color:var(--muted)">${h}:00</th>`).join('')}</tr>
+    ${ws.map(w=>`<tr><td style="border:0;white-space:nowrap">${WDN[w]}</td>${hs.map(h=>{const v=avg(w,h);return `<td class="num" style="border:0;text-align:center;border-radius:6px;padding:8px 2px;${col(v)}${w===lo.w&&h===lo.h?';outline:2px solid var(--chili)':''}">${v?v.toFixed(1):'–'}</td>`}).join('')}</tr>`).join('')}</table></div>
+    <p class="small muted" style="margin:0">ตัวเลขในช่อง = ชามเฉลี่ยต่อวันขายในชั่วโมงนั้น สีเข้ม = ขายดี กรอบแดง = ช่วงที่ขายน้อยสุด (ไม่นับชั่วโมงเปิดและปิดร้าน) · เลือกช่วงยาวขึ้น เช่น ไตรมาส จะเห็นแนวโน้มชัดกว่า</p></div>`}
 function renderSum(){const {rows,T}=DATA.C,PT=DATA.PC.T,el=$('t-sum');
   if(!rows.length){el.innerHTML='<div class="card muted">ไม่มีวันขายในช่วงนี้ ลองเลือกช่วงอื่น หรือเปิดร้านในแอปขาย</div>';return}
   const open=rows.find(r=>!r.d.closed_at);const cnt={};DATA.R.orders.filter(o=>o.status!=='void').forEach(o=>o.lines.forEach(l=>tags(l.opt).forEach(t=>cnt[t]=(cnt[t]||0)+l.qty)));const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,6);
   el.innerHTML=`${open?`<div class="card" style="flex-direction:row;justify-content:space-between;align-items:center"><div><b>กำลังขาย</b><div class="small muted">เปิด ${hm(open.d.opened_at)} · ${open.bowls} ชาม · ${baht(open.rev)} บาท</div></div><span class="pill ok">เปิดร้าน</span></div>`:''}
     <div class="kpis">${KPIS.map(([k,n,f])=>`<button class="kpi ${KPI===k?'on':''}" data-kpi="${k}"><span class="k">${n}</span><span class="v ${k==='profit'&&f(T)<0?'bad':''}">${baht(f(T))}</span></button>`).join('')}</div>
     ${rows.length>1?chartCard(rows,KPI):''}
+    ${slowCard(rows)}
     <div class="card half"><h2>กำไรขาดทุน</h2><table>
       <tr><td>ยอดขาย <span class="small muted">(เงินสด ${baht(T.cash)} · QR ${baht(T.qr)})</span></td><td class="r num">${baht(T.rev)}</td></tr>
       <tr><td>− ต้นทุนหมู</td><td class="r num">${baht(T.meat)}</td></tr><tr><td>− ต้นทุนอื่น <span class="small muted">(${S.other}/ชาม)</span></td><td class="r num">${baht(T.other)}</td></tr>
