@@ -223,7 +223,7 @@ function demoClient(){const DB=demoData();
     maybeSingle(){single=true;return b},insert(x){(DB[t]=DB[t]||[]).push(...[].concat(x).map(r=>Object.assign({id:Math.random().toString(36),created_at:new Date().toISOString()},r)));rows=null;return b},
     upsert(x){if(t==='settings'){DB.settings=[x]}rows=null;return b},update(x){b._upd=x;return b},then(res,rej){if(b._upd&&rows){rows.forEach(r=>Object.assign(r,b._upd));rows=null}return Promise.resolve({data:single?(rows&&rows[0])||null:rows,error:null}).then(res,rej)}};return b};
   return{from:q,auth:{getSession:async()=>({data:{session:{user:{email:'demo'}}}}),signInWithPassword:async()=>({error:null}),signOut:async()=>{}},channel(){const c={on(){return c},subscribe(){return c}};return c}}}
-const SB=DEMO?demoClient():window.supabase.createClient(JAEW_SUPABASE.url,JAEW_SUPABASE.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'jaew-owner-auth'}});
+const SB=DEMO?demoClient():window.supabase.createClient(JAEW_SUPABASE.url,JAEW_SUPABASE.publishableKey,{auth:{persistSession:true,autoRefreshToken:true}});
 const isOwner=s=>DEMO||(s&&s.user&&s.user.app_metadata&&s.user.app_metadata.role==='owner');
 const MEATS=[['neck','สันคอ'],['belly','สามชั้น'],['liver','ตับ']];
 const baht=n=>Math.round(n||0).toLocaleString('th-TH');
@@ -511,7 +511,7 @@ function itemsSheet(){openSheet(`<div style="display:flex;flex-direction:column;
   $('itemAdd').onclick=()=>itemSheet(null);drawItems()}
 function accountSheet(){openSheet(`<div style="display:flex;flex-direction:column;gap:10px"><div class="row"><h2 style="font-size:18px">บัญชีเจ้าของ</h2><button data-close style="min-height:36px;padding:4px 12px">ปิด</button></div>
     <p class="muted" style="margin:0">${DEMO?'หน้านี้เป็นข้อมูลทดลอง ไม่ได้ล็อกอิน':'ออกจากระบบแล้ว ต้องล็อกอินใหม่ถึงจะดูรายงานได้'}</p>${DEMO?'':'<button id="outBtn" style="border-color:var(--chili);color:var(--chili)">ออกจากระบบ</button>'}</div>`);
-  if(!DEMO)$('outBtn').onclick=async()=>{await SB.auth.signOut();location.reload()}}
+  if(!DEMO)$('outBtn').onclick=async()=>{await SB.auth.signOut();location.replace('./')}}
 function toastOk(t){const m=$('live');if(!m)return;const o=[m.textContent,m.className];m.textContent=t;m.className='pill ok';setTimeout(()=>{m.textContent=o[0];m.className=o[1]},2500)}
 document.querySelectorAll('#t-set [data-sec]').forEach(b=>b.onclick=()=>secSheet(b.dataset.sec));
 
@@ -733,8 +733,8 @@ async function showApp(){loadItems();if(DEMO&&!$('demoBar')){document.querySelec
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('err').textContent='กำลังล็อกอิน…';
   const {data,error}=await SB.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});
   if(error){$('err').textContent=error.message==='Invalid login credentials'?'อีเมลหรือรหัสผ่านไม่ถูกต้อง':'ล็อกอินไม่สำเร็จ: '+error.message;return}
-  if(!isOwner(data&&data.session)){await SB.auth.signOut();$('err').textContent='บัญชีนี้ไม่ใช่บัญชีเจ้าของ';return}
+  if(!isOwner(data&&data.session)){location.replace('./');return}
   $('err').textContent='';showApp()});
 
-(async()=>{const {data}=await SB.auth.getSession();if(data.session&&isOwner(data.session))showApp();else{if(data.session)await SB.auth.signOut();$('loginForm').hidden=false;$('live').textContent='ยังไม่ล็อกอิน';$('live').className='pill warn'}})();
+(async()=>{const {data}=await SB.auth.getSession();if(data.session&&!isOwner(data.session)){location.replace('./');return}if(data.session)showApp();else{$('loginForm').hidden=false;$('live').textContent='ยังไม่ล็อกอิน';$('live').className='pill warn'}})();
 </script></body></html>
