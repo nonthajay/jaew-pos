@@ -432,14 +432,19 @@ const moveName=m=>m.cut?'หมู'+(MEATS.find(x=>x[0]===m.cut)||[,''])[1]:(ite
 const moveQty=m=>m.qty!=null?Number(m.qty):m.grams!=null?m.grams/1000:0,moveUnit=m=>m.unit||(itemOf(m)||{}).unit||'กก.';
 function drawItems(){const box=$('itemsBox');if(!box)return;box.innerHTML=ITEMS.length?ITEMS.map(i=>`<button data-item="${i.id}" style="${i.active===false?'opacity:.45':''}"><span><span class="small muted">${esc(i.code)}</span> ${esc(i.name)}${i.cut?' <span class="pp">สูตรตัก</span>':''}${i.active===false?' <span class="pp">ปิดใช้</span>':''}</span><span class="small muted">${i.cost_per_unit!=null?baht(i.cost_per_unit)+' บาท/':''}${esc(i.unit)}</span></button>`).join(''):'<p class="small muted" style="margin:0">ยังไม่มีรายการ (ต้องรัน SQL รายการวัตถุดิบก่อน)</p>';
   box.querySelectorAll('[data-item]').forEach(b=>b.onclick=()=>itemSheet(ITEMS.find(i=>i.id===b.dataset.item)))}
-function itemSheet(it){const isNew=!it;it=it||{code:'',name:'',unit:'กก.',cost_per_unit:null,active:true};
+/* รหัสวัตถุดิบ: เลือกหมวดแล้วระบบเติมรหัสถัดไปให้ (แก้เองได้) */
+const CATS=[['V','ผัก'],['P','หมูและเนื้อสัตว์'],['S','เครื่องปรุงและหัวเชื้อ'],['C','บรรจุภัณฑ์'],['O','อื่น ๆ']];
+function nextCode(px){const n=ITEMS.map(i=>String(i.code).toUpperCase()).filter(c=>new RegExp('^'+px+'\\d+$').test(c)).map(c=>parseInt(c.slice(px.length),10));return px+String((n.length?Math.max(...n):0)+1).padStart(2,'0')}
+function itemSheet(it){const isNew=!it;it=it||{code:nextCode('V'),name:'',unit:'กก.',cost_per_unit:null,active:true};
   openSheet(`<div style="display:flex;flex-direction:column;gap:10px"><div class="row"><h2 style="font-size:18px">${isNew?'เพิ่มวัตถุดิบ':'แก้วัตถุดิบ'}</h2><button data-close style="min-height:36px;padding:4px 12px">ปิด</button></div>
-    <div class="g3" style="grid-template-columns:1fr 2fr"><label>รหัส<input id="it_code" value="${esc(it.code)}" placeholder="V01" autocapitalize="characters"></label><label>ชื่อ<input id="it_name" value="${esc(it.name)}" placeholder="ผักกาดขาว"></label></div>
+    ${isNew?`<label>หมวด<select id="it_cat">${CATS.map(([k,n])=>`<option value="${k}">${n} (${k})</option>`).join('')}</select></label>`:''}
+    <div class="g3" style="grid-template-columns:1fr 2fr"><label>รหัส${isNew?' (ระบบเติมให้ แก้ได้)':''}<input id="it_code" value="${esc(it.code)}" placeholder="V01" autocapitalize="characters"></label><label>ชื่อ<input id="it_name" value="${esc(it.name)}" placeholder="ผักกาดขาว"></label></div>
     <div class="g3" style="grid-template-columns:1fr 1fr"><label>หน่วย<input id="it_unit" value="${esc(it.unit)}" list="unitList" placeholder="กก."></label><label>ราคาต่อหน่วย (บาท)<input id="it_cost" type="number" inputmode="decimal" value="${it.cost_per_unit??''}"></label></div>
     <datalist id="unitList"><option>กก.</option><option>กรัม</option><option>ถุง</option><option>แพ็ก</option><option>กำ</option><option>ขวด</option><option>ชิ้น</option></datalist>
     ${it.cut?'<p class="small muted" style="margin:0">หมูรายการนี้ผูกกับสูตรตัก หน่วยต้องเป็น กก. ราคาที่แก้ตรงนี้จะอัปเดตต้นทุนวัตถุดิบในรายงานด้วย</p>':''}
-    ${isNew?'':`<label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input id="it_active" type="checkbox" style="width:22px;min-height:22px" ${it.active!==false?'checked':''}> ใช้งานอยู่ (ไม่ติ๊ก = ซ่อนจากหน้าพนักงาน)</label>`}
+    ${isNew?'':`<label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input id="it_active" type="checkbox" style="width:22px;min-height:22px" ${it.active!==false?'checked':''}> ใช้งาน</label>`}
     <p class="small bad" id="itErr" style="margin:0"></p><button class="primary" id="itSave">บันทึก</button></div>`);
+  if(isNew){let touched=false;$('it_code').oninput=()=>touched=true;$('it_cat').onchange=()=>{if(!touched)$('it_code').value=nextCode($('it_cat').value)}}
   $('itSave').onclick=async()=>{const code=$('it_code').value.trim().toUpperCase(),name=$('it_name').value.trim(),unit=$('it_unit').value.trim(),cv=$('it_cost').value,cost=cv===''?null:Number(cv);
     if(!code||!name||!unit){$('itErr').textContent='ใส่รหัส ชื่อ และหน่วยให้ครบ';return}
     if(ITEMS.some(i=>i.code.toUpperCase()===code&&i.id!==it.id)){$('itErr').textContent='รหัส '+code+' มีอยู่แล้ว';return}
@@ -454,8 +459,8 @@ function itemSheet(it){const isNew=!it;it=it||{code:'',name:'',unit:'กก.',co
 const F=(id,label,unit,path)=>({id,label,unit,path});
 const SECS={
   menu:{t:'เมนูและราคา',g:[['',[F('s_price','ชามปกติ','บาท',['price']),F('s_extra','สั่งพิเศษ เพิ่ม','บาท',['extra']),F('s_addon','เพิ่มเนื้อ 1 ครั้ง เพิ่ม','บาท',['addon'])]]]},
-  recipe:{t:'สูตรตัก',g:[['ชามปกติ',[F('s_g_neck','สันคอ','กรัม',['grams','neck']),F('s_g_belly','สามชั้น','กรัม',['grams','belly']),F('s_g_liver','ตับ','กรัม',['grams','liver'])]],
-    ['เมื่อกดเพิ่มเนื้อ 1 ครั้ง',[F('s_a_neck','สันคอ','กรัม',['addG','neck']),F('s_a_belly','สามชั้น','กรัม',['addG','belly']),F('s_a_liver','ตับ','กรัม',['addG','liver'])]]],note:'ใช้คำนวณว่าแต่ละชามใช้หมูเท่าไร และต้นทุนตามสูตรในรายงาน'},
+  recipe:{t:'สูตรตัก',intro:'คนขายตักหมูแต่ละอย่างกี่กรัม ระบบใช้ตัวเลขนี้คิดว่าขายไปแล้วหมูหมดไปเท่าไร และต้นทุนหมูต่อชามในรายงาน',g:[['ตักใส่ 1 ชามปกติ',[F('s_g_neck','สันคอ','กรัม',['grams','neck']),F('s_g_belly','สามชั้น','กรัม',['grams','belly']),F('s_g_liver','ตับ','กรัม',['grams','liver'])]],
+    ['ตักเพิ่ม เมื่อลูกค้าสั่ง "เพิ่มเนื้อ" 1 ครั้ง',[F('s_a_neck','สันคอ','กรัม',['addG','neck']),F('s_a_belly','สามชั้น','กรัม',['addG','belly']),F('s_a_liver','ตับ','กรัม',['addG','liver'])]]]},
   cost:{t:'ต้นทุนต่อชาม',g:[['ราคาหมูต่อกิโล',[F('s_k_neck','สันคอ','บาท/กก.',['kg','neck']),F('s_k_belly','สามชั้น','บาท/กก.',['kg','belly']),F('s_k_liver','ตับ','บาท/กก.',['kg','liver'])]],
     ['วัตถุดิบอื่น',[F('s_other','ชาม ฝา ผัก ซุป ฯลฯ','บาท/ชาม',['other'])]]],note:'ราคาหมูตรงนี้ใช้คิดต้นทุนตามสูตรในรายงาน และอัปเดตราคา P01–P03 ในรายการวัตถุดิบให้ตรงกัน'},
   fixed:{t:'ค่าที่และค่าแรง',g:[['ค่าที่ต่อวันขาย',[F('s_rent_thu','วันพฤหัส','บาท',['rentThu']),F('s_rent_sun','วันอาทิตย์','บาท',['rentSun']),F('s_rent_other','วันอื่น','บาท',['rentOther'])]],
@@ -468,10 +473,12 @@ function fillSettings(){const t=(id,v)=>{const e=$(id);if(e)e.textContent=v};
   t('sum_items',`${ITEMS.filter(i=>i.active!==false).length} รายการใช้งาน${ITEMS.some(i=>i.active===false)?' · ปิดใช้ '+ITEMS.filter(i=>i.active===false).length:''}`);t('sum_shop',`${S.cards} ใบ`);t('sum_account',DEMO?'ข้อมูลทดลอง':'ออกจากระบบ')}
 function secSheet(k){if(k==='items')return itemsSheet();if(k==='account')return accountSheet();const sec=SECS[k];
   openSheet(`<div style="display:flex;flex-direction:column;gap:4px"><div class="row"><h2 style="font-size:18px">${sec.t}</h2><button data-close style="min-height:36px;padding:4px 12px">ปิด</button></div>
+    ${sec.intro?`<p class="small muted" style="margin:0 0 4px">${sec.intro}</p>`:''}
     ${sec.g.map(([gt,fs])=>`${gt?`<div class="fgrp">${gt}</div>`:''}${fs.map(f=>`<label class="fld" for="${f.id}"><span>${f.label}</span><input id="${f.id}" type="number" inputmode="decimal" min="0" value="${getP(f.path)??''}"><em>${f.unit}</em></label>`).join('')}`).join('')}
-    ${sec.note?`<p class="small muted" style="margin:8px 0 0">${sec.note}</p>`:''}<p class="small bad" id="secErr" style="margin:4px 0 0"></p>
+    ${k==='recipe'?'<p class="small" id="recipeEx" style="margin:10px 0 0;padding:8px 10px;border-radius:10px;background:var(--chip)"></p>':''}${sec.note?`<p class="small muted" style="margin:8px 0 0">${sec.note}</p>`:''}<p class="small bad" id="secErr" style="margin:4px 0 0"></p>
     <button class="primary" id="secSave" style="margin-top:6px">บันทึก</button>${k==='cost'?'<button id="goItems" style="margin-top:4px">จัดการรายการวัตถุดิบ (เพิ่ม แก้ ปิดใช้) ›</button>':''}</div>`);
   if(k==='cost')$('goItems').onclick=()=>itemsSheet();
+  if(k==='recipe'){const ks=['neck','belly','liver'],v=id=>Number($(id).value)||0,ex=()=>{const g=ks.reduce((a,c)=>a+v('s_g_'+c),0),cost=ks.reduce((a,c)=>a+v('s_g_'+c)*(S.kg[c]||0)/1000,0);$('recipeEx').innerHTML=`ตัวอย่าง: ชามปกติ 1 ชาม ใช้หมูรวม <b class="num">${baht(g)}</b> กรัม ≈ ต้นทุนหมู <b class="num">${cost.toFixed(1)}</b> บาท`};ex();$('sheet').querySelectorAll('input').forEach(i=>i.oninput=ex)}
   $('secSave').onclick=async()=>{const next=JSON.parse(JSON.stringify(S)),err=$('secErr');let bad='';
     sec.g.forEach(([,fs])=>fs.forEach(f=>{const raw=$(f.id).value,n=Number(raw);if(raw===''||!(n>=0)){bad=bad||f.label;return}if(f.path.length>1){next[f.path[0]]=next[f.path[0]]||{};next[f.path[0]][f.path[1]]=n}else next[f.path[0]]=n}));
     if(bad){err.textContent='ใส่ตัวเลขให้ครบ (ช่อง '+bad+')';return}if(k==='shop'&&next.cards<1){err.textContent='ต้องมีบัตรคิวอย่างน้อย 1 ใบ';return}
