@@ -43,6 +43,8 @@ summary{cursor:pointer;font-weight:600;font-size:15px}
 .kpi .k{font-size:13px;color:var(--muted)}.kpi .v{font-family:var(--f-num);font-size:24px;display:block;line-height:1.25}
 .kpi .d{font-size:12px}
 .chart svg{width:100%;height:auto;display:block}
+.dscroll{overflow:auto;max-height:360px;overscroll-behavior:contain}
+.dscroll tr:first-child th{position:sticky;top:0;background:var(--surface);z-index:1}
 /* list rows */
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .list>button{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;padding:10px 2px;min-height:52px}
@@ -77,6 +79,28 @@ nav.tabs button[aria-current="page"]{color:var(--chili);font-weight:600}
 .rk div{border:1px solid #d9dfd8;border-radius:8px;padding:8px 10px}.rk .k{font-size:12px;color:#59625b}.rk .v{font-family:var(--f-num);font-size:19px;display:block;line-height:1.3}
 @media (max-width:520px){.rk{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .rsec{break-inside:avoid}
+/* จอกว้าง (โน้ตบุ๊ก/แท็บเล็ตแนวนอน): ขยายเนื้อหา จัดการ์ดเป็นสองคอลัมน์ */
+@media (min-width:900px){
+  body{padding-left:32px;padding-right:32px}
+  .wrap{max-width:1120px}
+  header{padding-block:20px 4px}
+  #loginForm{width:100%;max-width:420px;align-self:center;margin-top:8vh}
+  #periodBox{display:grid;grid-template-columns:auto minmax(300px,1fr);align-items:center;gap:12px}
+  #periodBox .presets{padding-bottom:0}
+  #customBox{grid-column:1/-1}
+  #t-sum,#t-cash,#t-set{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+  #t-sum>*,#t-set>:not(.card),#t-cash>:first-child{grid-column:1/-1}
+  #t-sum>.half{grid-column:auto;align-self:stretch}
+  #t-set>.card{align-self:stretch}
+  #t-set>button{justify-self:start;min-width:240px}
+  #rptBtn{justify-self:end;min-width:260px}
+  .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .chart svg{max-height:300px}
+  nav.tabs{justify-content:center}
+  nav.tabs button{flex:0 1 150px;flex-direction:row;gap:8px;font-size:14px;min-height:56px}
+  .scrim{align-items:center;padding:24px}
+  .sheet{max-width:560px;border-radius:18px;padding:22px}
+}
 @media print{@page{size:A4;margin:12mm}
   body{padding:0!important;background:#fff!important}
   body>*:not(#rpt){display:none!important}
@@ -267,16 +291,16 @@ function renderSum(){const {rows,T}=DATA.C,PT=DATA.PC.T,el=$('t-sum');
   el.innerHTML=`${open?`<div class="card" style="flex-direction:row;justify-content:space-between;align-items:center"><div><b>กำลังขาย</b><div class="small muted">เปิด ${hm(open.d.opened_at)} · ${open.bowls} ชาม · ${baht(open.rev)} บาท</div></div><span class="pill ok">เปิดร้าน</span></div>`:''}
     <div class="kpis">${KPIS.map(([k,n,f])=>`<button class="kpi ${KPI===k?'on':''}" data-kpi="${k}"><span class="k">${n}</span><span class="v ${k==='profit'&&f(T)<0?'bad':''}">${baht(f(T))}</span>${pct(f(T),f(PT))}</button>`).join('')}</div>
     ${rows.length>1?`<div class="card chart"><h2>${KPIS.find(x=>x[0]===KPI)[1]} รายวัน</h2>${chartSvg(rows,KPI)}</div>`:''}
-    <div class="card"><h2>กำไรขาดทุน</h2><table>
+    <div class="card half"><h2>กำไรขาดทุน</h2><table>
       <tr><td>ยอดขาย <span class="small muted">(เงินสด ${baht(T.cash)} · QR ${baht(T.qr)})</span></td><td class="r num">${baht(T.rev)}</td></tr>
       <tr><td>− ต้นทุนหมู</td><td class="r num">${baht(T.meat)}</td></tr><tr><td>− ต้นทุนอื่น <span class="small muted">(${S.other}/ชาม)</span></td><td class="r num">${baht(T.other)}</td></tr>
       <tr><td>− ค่าที่</td><td class="r num">${baht(T.rent)}</td></tr><tr><td>− ค่าแรง</td><td class="r num">${baht(T.wage)}</td></tr><tr><td>− ค่าใช้จ่ายหน้าร้าน <span class="small muted">(น้ำแข็ง ฯลฯ)</span></td><td class="r num">${baht(T.paid)}</td></tr>
       <tr><th>กำไรสุทธิ</th><th class="r num ${T.profit<0?'bad':'good'}" style="font-size:18px">${baht(T.profit)}</th></tr></table>
       <p class="small muted" style="margin:0">ยังไม่รวมค่าแก๊สและค่าเดินทาง${T.free?` · มีชามฟรี ${T.free} ชาม`:''}</p></div>
-    <div class="card"><h2>ขายดี และหมูที่ใช้</h2>
+    <div class="card half"><h2>ขายดี และหมูที่ใช้</h2>
       ${top.length?top.map(([t,n])=>`<div class="row"><span class="tag">${esc(t)}</span><span class="num">${n} ชาม</span></div>`).join(''):'<p class="small muted" style="margin:0">ยังไม่มีคนสั่งแบบพิเศษ</p>'}
       <table>${MEATS.map(([k,n])=>`<tr><td>${n}</td><td class="r num">${baht(T.g[k])} g</td><td class="r small muted">${baht(T.g[k]/rows.length)} g/วัน</td></tr>`).join('')}</table></div>
-    <div class="card"><h2>รายวัน</h2><div style="overflow-x:auto"><table style="min-width:340px"><tr><th>วัน</th><th class="r">ชาม</th><th class="r">ยอดขาย</th><th class="r">กำไร</th></tr>
+    <div class="card"><div class="row"><h2>รายวัน</h2><span class="small muted">${rows.length} วันขาย</span></div><div class="dscroll"><table style="min-width:340px"><tr><th>วัน</th><th class="r">ชาม</th><th class="r">ยอดขาย</th><th class="r">กำไร</th></tr>
       ${rows.slice().reverse().map(r=>`<tr><td>${dshort(r.d.opened_at)}</td><td class="r num">${r.bowls}</td><td class="r num">${baht(r.rev)}</td><td class="r num ${r.profit<0?'bad':''}">${baht(r.profit)}</td></tr>`).join('')}</table></div>
       </div>
     <button class="primary" id="rptBtn" style="min-height:52px">รายงาน</button>`;
