@@ -68,6 +68,18 @@ nav.tabs .badge{font-family:var(--f-num);font-size:18px;line-height:1}
 .scrim{position:fixed;inset:0;background:var(--scrim);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--surface);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));max-height:92vh;overflow-y:auto}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
+.ires{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.ires button{display:flex;justify-content:space-between;align-items:center;gap:8px;border:0;border-top:1px solid var(--line);border-radius:0;text-align:left;min-height:52px}
+.ires button:first-child{border-top:0}
+.icode{font-family:var(--f-num);font-size:13px;color:var(--muted);min-width:42px}
+.iline{padding:10px 12px;border-top:1px solid var(--line)}
+.iline:first-child{border-top:0}
+.iline .ih{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.iline .ih>span{flex:1;min-width:0}
+.iline .ih .x{flex:none}
+.iline .ig{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
+.iline .q{display:flex;align-items:center;gap:6px;min-width:0}
+.iline .q input{flex:1;min-width:0;text-align:center;font-family:var(--f-num);font-size:18px}
 .chip{border-radius:999px;padding:8px 14px;min-height:44px;background:var(--chip);border:1px solid transparent}
 .chip[aria-pressed="true"]{background:var(--chili-soft);border-color:var(--chili);color:var(--chili);font-weight:600}
 .chip.meat[aria-pressed="false"]{text-decoration:line-through;color:var(--muted)}
@@ -134,7 +146,7 @@ button.cash.sel{border:2px solid var(--chili);background:var(--chili-soft);color
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--chip);padding:4px;border-radius:12px}
 .seg button{border:0;background:transparent;min-height:40px}
 .seg button[aria-pressed="true"]{background:var(--surface);font-weight:600}
-input[type=number],input[type=text],input[type=tel],select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);min-height:44px}
+input[type=number],input[type=text],input[type=search],input[type=tel],select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);min-height:44px}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -239,6 +251,13 @@ const DEF_SET={pp:'',price:69,extra:20,addon:10,extraMult:1.5,
   kg:{neck:181,belly:185,liver:116},other:15,cards:10};
 const KEY='jaew-pos-v1';
 let S=JSON.parse(JSON.stringify(DEF_SET)), D=null, ARCH=[], cart=[], view='sell';
+/* รายการวัตถุดิบ: เจ้าของเพิ่ม/แก้ในหน้าเจ้าของ เครื่องนี้เก็บสำเนาไว้ใช้ตอนไม่มีเน็ต */
+const DEMO_ITEMS=[{id:'d-p01',code:'P01',name:'หมูสันคอ',unit:'กก.',cut:'neck',cost_per_unit:181},{id:'d-p02',code:'P02',name:'หมูสามชั้น',unit:'กก.',cut:'belly',cost_per_unit:185},{id:'d-p03',code:'P03',name:'หมูตับ',unit:'กก.',cut:'liver',cost_per_unit:116},
+  {id:'d-v01',code:'V01',name:'ผักกาดขาว',unit:'กก.',cost_per_unit:25},{id:'d-v02',code:'V02',name:'ผักบุ้ง',unit:'กำ',cost_per_unit:10},{id:'d-v03',code:'V03',name:'ใบโหระพา',unit:'กำ',cost_per_unit:10},
+  {id:'d-s01',code:'S01',name:'หัวเชื้อแจ่วฮ้อน',unit:'ถุง',cost_per_unit:120},{id:'d-c01',code:'C01',name:'ถ้วยกระดาษพร้อมฝา',unit:'แพ็ก',cost_per_unit:95},{id:'d-c02',code:'C02',name:'ช้อนพลาสติก',unit:'แพ็ก',cost_per_unit:35}];
+const ITEMS_SAVED=(()=>{try{return JSON.parse(localStorage.getItem('jaew-items')||'null')}catch(e){return null}})();
+let ITEMS=ITEMS_SAVED||DEMO_ITEMS;
+async function pullItems(){if(!SB||!session)return;try{const {data,error}=await SB.from('items').select('*').eq('active',true).order('code');if(!error&&data&&data.length){ITEMS=data;try{localStorage.setItem('jaew-items',JSON.stringify(data))}catch(e){}}}catch(e){}}
 
 /* ---------- storage ---------- */
 function load(){try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);S=Object.assign(S,o.S||{});D=o.D||null;ARCH=o.ARCH||[];}}catch(e){}
@@ -257,6 +276,7 @@ const SB=(window.supabase&&window.JAEW_SUPABASE)?window.supabase.createClient(JA
 let session=null,syncing=false,syncErr='',flushTimer=null;
 const DEMO=!window.JAEW_SUPABASE&&!/github\.io$/.test(location.hostname);
 const DEMO_KEY='jaew-pos-demo-session';
+/* เครื่องจริงที่ยังไม่เคยดึงรายการ: ใช้แค่หมู 3 อย่างจนกว่าจะดึงจากระบบได้ */if(!ITEMS_SAVED&&!DEMO)ITEMS=DEMO_ITEMS.slice(0,3);
 const iso=t=>t?new Date(t).toISOString():null;
 const dayRow=d=>({id:d.id,opened_at:iso(d.openedAt),float_baht:d.float,closed_at:d.closed?iso(d.closed.t):null,counted:d.closed?d.closed.counted:null,expected:d.closed?d.closed.expected:null,diff:d.closed?d.closed.diff:null,meat_in:d.meatIn||null,meat_left:d.meatLeft||null});
 const orderRow=(d,o)=>({id:o.id,day_id:d.id,bill_no:o.q,card:o.card==null?null:o.card,created_at:iso(o.t),total:o.total,pay:o.pay,received:o.received,status:o.status,served_at:iso(o.servedAt),void_reason:o.voidReason||null,note:o.note||null,lines:o.lines});
@@ -272,7 +292,7 @@ async function flushDay(d){
   const ps=(d.paidOuts||[]).filter(p=>!p._s);
   if(ps.length){const {error}=await SB.from('paid_outs').upsert(ps.map(p=>poRow(d,p)));if(error)throw error;ps.forEach(p=>p._s=true)}
   const ts=(d.transfers||[]).filter(x=>!x._s);
-  if(ts.length){const {error}=await SB.from('stock_moves').upsert(ts.map(x=>({id:x.id,created_at:iso(x.t),cut:x.cut,grams:x.grams,kind:x.kind==='out'?'out':'in',note:x.kind==='out'?'ส่งออก: '+(x.reason||''):'พนักงานรับ',cost_baht:x.kind==='out'?null:(x.cost??null)})),{onConflict:'id',ignoreDuplicates:true});if(error)throw error;ts.forEach(x=>x._s=true)}}
+  if(ts.length){const {error}=await SB.from('stock_moves').upsert(ts.map(x=>({id:x.id,created_at:iso(x.t),cut:x.cut||null,grams:x.grams??null,kind:x.kind==='out'?'out':'in',note:x.kind==='out'?'ส่งออก: '+(x.reason||''):'พนักงานรับ',cost_baht:x.kind==='out'?null:(x.cost??null),item_id:isUuid(x.item_id)?x.item_id:null,qty:x.qty??(x.grams!=null?x.grams/1000:null),unit:x.unit||(x.cut?'กก.':null)})),{onConflict:'id',ignoreDuplicates:true});if(error)throw error;ts.forEach(x=>x._s=true)}}
 async function flush(){
   if(DEMO){if(session){const mark=d=>{if(d.sample)return;d._s=true;d.orders.forEach(o=>o._s=true);(d.paidOuts||[]).forEach(x=>x._s=true);(d.transfers||[]).forEach(x=>x._s=true)};ARCH.forEach(mark);mark(D);ARCH=[];saveLocal()}renderSync();return}
   if(!SB||!session||syncing||!navigator.onLine){renderSync();return}
@@ -300,7 +320,7 @@ function loginSheet(){
     const {error}=await SB.auth.signInWithPassword({email:document.getElementById('liEmail').value.trim(),password:document.getElementById('liPass').value});
     if(error){err.textContent=error.message==='Invalid login credentials'?'อีเมลหรือรหัสผ่านไม่ถูกต้อง':'ล็อกอินไม่สำเร็จ: '+error.message;return}
     closeSheet()})}
-async function onSignedIn(){if(D.sample){D=blankDay();cart=[];saveLocal();render()}await pullSettings();flush()}
+async function onSignedIn(){if(D.sample){D=blankDay();cart=[];saveLocal();render()}await pullSettings();pullItems();flush()}
 function updateGate(){const g=document.getElementById('gate');const need=(!!SB||DEMO)&&!session;g.hidden=!need;
   if(need){document.getElementById('gNet').textContent=DEMO?'หน้าทดลอง ไม่ได้ต่อระบบจริง ไม่ต้องใส่รหัสผ่าน กดล็อกอินได้เลย':navigator.onLine?'':'ตอนนี้ไม่มีเน็ต ต่อเน็ตก่อนล็อกอินครั้งแรก';closeSheet()}}
 async function initAuth(){
@@ -468,6 +488,7 @@ const payLabel=o=>o.pay==='cash'?'เงินสด':o.pay==='qr'?'QR':'ฟร�
 const gNum=id=>{const v=document.getElementById(id).value;return v===''?null:Math.max(0,Math.round(Number(v)||0))};
 let startStep=1,startFloat=null;
 const stepsHtml=n=>`<div class="steps"><span class="${n===1?'on':'done'}">1 เงินทอน</span><span class="${n===2?'on':''}">2 รับของเข้า</span></div>`;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const kgText=g=>(g/1000).toLocaleString('th-TH',{maximumFractionDigits:2});
 function recvFormHtml(pfx,noPrice){return `<div class="rlist" id="${pfx}-list"><div class="rhead"><span>รายการ</span><span>${noPrice?'น้ำหนักที่ส่งออก':'น้ำหนักที่รับ'}</span></div>
   ${MEATS.map(([k,n])=>`<div class="rrow"><span class="rn">หมู${n}</span><div class="rstep"><button type="button" data-kg="${pfx}-${k}" data-d="-0.5" aria-label="ลด${n} 0.5 กก.">−</button><input id="${pfx}-${k}" type="number" inputmode="decimal" step="0.1" min="0" placeholder="–" aria-label="${n} กิโลกรัม"><button type="button" data-kg="${pfx}-${k}" data-d="0.5" aria-label="เพิ่ม${n} 0.5 กก.">+</button></div><span class="ru">กก.</span></div>${noPrice?'':`<div class="rrow" style="border-top:0;padding-top:0"><span class="rn small muted" style="font-weight:400;font-size:14px">ราคาที่จ่าย</span><div class="rstep"><input id="${pfx}-${k}-b" type="number" inputmode="decimal" step="1" min="0" placeholder="ถ้ารู้" aria-label="ราคาที่จ่ายค่า${n} บาท" style="width:116px;font-size:17px"></div><span class="ru">บาท</span></div>`}`).join('')}
@@ -498,20 +519,53 @@ function readRecv(pfx){const err=document.getElementById(pfx+'Err'),rows=[];
 function recvSummary(){const t=D.transfers||[];if(!t.length)return '';const g={};t.forEach(x=>g[x.cut]=(g[x.cut]||0)+x.grams);
   return MEATS.filter(([k])=>g[k]).map(([k,n])=>n+' '+kgText(g[k])).join(' · ')+' กก.'}
 const OUT_REASONS=['ส่งคืนร้าน/ซัพพลายเออร์','ย้ายไปใช้ที่อื่น','ของเสีย ทิ้ง','อื่น ๆ'];
-function renderStock(){const el=document.getElementById('stockBody'),t=D.transfers||[],net={};MEATS.forEach(([k])=>net[k]=0);
-  t.forEach(x=>net[x.cut]+=(x.kind==='out'?-1:1)*x.grams);
+const tName=x=>x.name||('หมู'+(NAME[x.cut]||'')),tQty=x=>x.qty!=null?x.qty:(x.grams||0)/1000,tUnit=x=>x.unit||'กก.';
+const fmtQ=v=>Number(v).toLocaleString('th-TH',{maximumFractionDigits:2});
+function netByItem(){const m={};(D.transfers||[]).forEach(x=>{const k=x.code||x.cut,e=m[k]=m[k]||{code:x.code||'',name:tName(x),unit:tUnit(x),inn:0,out:0};e[x.kind==='out'?'out':'inn']+=tQty(x)});return Object.values(m).sort((a,b)=>String(a.code).localeCompare(String(b.code)))}
+function renderStock(){const el=document.getElementById('stockBody'),t=D.transfers||[],net=netByItem();
   el.innerHTML=`<div class="grid2"><button class="primary" data-act="recvSheet" style="min-height:64px;font-size:17px">+ รับเข้า</button><button data-act="outSheet" style="min-height:64px;font-size:17px;font-weight:600">− ส่งออก</button></div>
-  <div class="card stack"><h2>วันนี้สุทธิ</h2><div class="grid3">${MEATS.map(([k,n])=>`<div class="metric" style="padding:8px"><span class="small muted">${n}</span><span class="num" style="font-size:20px">${kgText(net[k])}</span><span class="small muted">กก.</span></div>`).join('')}</div></div>
-  <div class="card stack"><h2>รายการวันนี้</h2>${t.length?t.slice().reverse().map(x=>`<div class="row between small" style="border-top:1px solid var(--line);padding-top:6px"><span>${hhmm(x.t)} · ${x.kind==='out'?'<b style="color:var(--chili)">ส่งออก</b>':'<b style="color:var(--herb)">รับเข้า</b>'} หมู${NAME[x.cut]}${x.kind==='out'&&x.reason?' · '+x.reason:''}</span><span class="num">${x.kind==='out'?'−':'+'}${kgText(x.grams)} กก.${x.cost!=null?' · '+baht(x.cost)+' บาท':''}</span></div>`).join(''):'<p class="small muted" style="margin:0">ยังไม่มีรายการ</p>'}</div>
-  <p class="small muted" style="margin:0">รับเข้าและส่งออกใส่ได้ตลอดวันจนกว่าจะปิดร้าน หมูที่เหลือตอนเลิกขายให้ชั่งในแท็บปิดร้าน</p>`}
-function outSheet(){openSheet(`<div class="stack"><div class="row between"><h2 style="font-size:18px">ส่งออก</h2><button class="x" data-act="close">ปิด</button></div>
-  <p class="small muted" style="margin:0">ของที่เอาออกจากร้านระหว่างวัน ไม่ใช่ของที่ขาย</p>
-  ${recvFormHtml('os',true)}<label class="f">เหตุผล<select id="osReason"><option value="">เลือกเหตุผล</option>${OUT_REASONS.map(r=>`<option>${r}</option>`).join('')}</select></label>
-  <button class="primary" data-act="outSave" style="min-height:56px;font-size:17px">บันทึกส่งออก</button></div>`,'ส่งออก')}
-function recvSheet(){openSheet(`<div class="stack"><div class="row between"><h2 style="font-size:18px">รับของเข้า</h2><button class="x" data-act="close">ปิด</button></div>
-  <p class="small muted" style="margin:0">ชั่งของที่ได้รับเพิ่ม แล้วใส่น้ำหนักทีละรายการ</p>
-  ${recvFormHtml('rs')}<button class="primary" data-act="recvSave" style="min-height:56px;font-size:17px">บันทึกรับของ</button></div>`,'รับของเข้า');
-}
+  <div class="card stack"><h2>วันนี้</h2>${net.length?`<table><tr><th>วัตถุดิบ</th><th class="r">รับเข้า</th><th class="r">ส่งออก</th><th class="r">สุทธิ</th></tr>${net.map(e=>`<tr><td><span class="small muted">${esc(e.code)}</span> ${esc(e.name)}</td><td class="r num">${fmtQ(e.inn)}</td><td class="r num">${e.out?fmtQ(e.out):'–'}</td><td class="r num"><b>${fmtQ(e.inn-e.out)}</b> <span class="small muted">${esc(e.unit)}</span></td></tr>`).join('')}</table>`:'<p class="small muted" style="margin:0">ยังไม่มีรายการ</p>'}</div>
+  ${t.length?`<div class="card stack"><h2>รายการวันนี้</h2>${t.slice().reverse().map(x=>`<div class="row between small" style="border-top:1px solid var(--line);padding-top:6px;flex-wrap:nowrap"><span>${hhmm(x.t)} · ${x.kind==='out'?'<b style="color:var(--chili)">ส่งออก</b>':'<b style="color:var(--herb)">รับเข้า</b>'} ${esc(tName(x))}${x.kind==='out'&&x.reason?' · '+esc(x.reason):''}</span><span class="num" style="white-space:nowrap">${x.kind==='out'?'−':'+'}${fmtQ(tQty(x))} ${esc(tUnit(x))}${x.cost!=null?' · '+baht(x.cost)+' ฿':''}</span></div>`).join('')}</div>`:''}
+  <p class="small muted" style="margin:0">รับเข้าและส่งออกใส่ได้ตลอดวันจนกว่าจะปิดร้าน ค้นหาด้วยรหัสหรือชื่อ ของเหลือตอนเลิกขายให้ชั่งในแท็บปิดร้าน</p>`}
+/* รับเข้า/ส่งออก: พิมพ์รหัสหรือชื่อเพื่อค้นหา หรือแตะของที่ใช้บ่อย แล้วใส่จำนวน */
+let SL=null;
+const useCount=()=>{try{return JSON.parse(localStorage.getItem('jaew-item-use')||'{}')}catch(e){return{}}};
+function bumpUse(codes){const u=useCount();codes.forEach(c=>u[c]=(u[c]||0)+1);try{localStorage.setItem('jaew-item-use',JSON.stringify(u))}catch(e){}}
+function freqItems(){const u=useCount();return ITEMS.slice().sort((a,b)=>(u[b.code]||0)-(u[a.code]||0)||a.code.localeCompare(b.code)).slice(0,6)}
+function findItems(q){q=q.trim().toLowerCase();if(!q)return[];const hit=ITEMS.filter(i=>i.code.toLowerCase().startsWith(q)||i.name.toLowerCase().includes(q));
+  return hit.sort((a,b)=>(b.code.toLowerCase()===q)-(a.code.toLowerCase()===q)||a.code.localeCompare(b.code)).slice(0,8)}
+const stepOf=u=>u==='กก.'?0.5:1;
+function stockSheet(kind){SL={kind,lines:[],q:''};drawStock();setTimeout(()=>{const i=document.getElementById('isq');if(i)i.focus()},50)}
+function itemBtn(i){return `<button type="button" data-pick="${i.id}"><span><span class="icode">${esc(i.code)}</span> ${esc(i.name)}</span><span class="small muted">${esc(i.unit)}</span></button>`}
+function drawStock(){const out=SL.kind==='out',res=findItems(SL.q);
+  openSheet(`<div class="stack"><div class="row between"><h2 style="font-size:18px">${out?'ส่งออก':'รับเข้า'}</h2><button class="x" data-act="close">ปิด</button></div>
+  <input id="isq" type="search" placeholder="พิมพ์รหัสหรือชื่อ เช่น P01 หรือ สันคอ" value="${esc(SL.q)}" autocomplete="off" enterkeyhint="search" aria-label="ค้นหาวัตถุดิบ">
+  <div id="isr">${SL.q?(res.length?`<div class="ires">${res.map(itemBtn).join('')}</div>`:'<p class="small muted" style="margin:0">ไม่พบ ลองพิมพ์ใหม่ หรือให้เจ้าของเพิ่มรายการในหน้าเจ้าของ</p>'):`<div class="small muted" style="margin-bottom:6px">ใช้บ่อย</div><div class="chips">${freqItems().map(i=>`<button type="button" class="chip" data-pick="${i.id}">${esc(i.code)} ${esc(i.name)}</button>`).join('')}</div>`}</div>
+  <div class="rlist"><div class="rhead"><span>รายการที่จะบันทึก</span><span>${SL.lines.length} รายการ</span></div>
+  ${SL.lines.length?SL.lines.map((l,n)=>`<div class="iline"><div class="ih"><span><span class="icode">${esc(l.code)}</span> <b>${esc(l.name)}</b></span><button type="button" class="x" data-rmline="${n}" aria-label="ลบ ${esc(l.name)}">ลบ</button></div><div class="ig">
+    <div class="q"><input id="iq-${n}" type="number" inputmode="decimal" step="${stepOf(l.unit)}" min="0" placeholder="จำนวน" value="${l.qty??''}" aria-label="จำนวน ${esc(l.name)}"><span class="small muted">${esc(l.unit)}</span></div>
+    ${out?'':`<div class="q"><input id="ib-${n}" type="number" inputmode="decimal" min="0" placeholder="ราคา" value="${l.cost??''}" aria-label="ราคาที่จ่าย ${esc(l.name)}"><span class="small muted">บาท</span></div>`}</div></div>`).join(''):'<p class="small muted" style="margin:10px 12px">ค้นหาแล้วแตะวัตถุดิบเพื่อเพิ่ม</p>'}</div>
+  ${out?`<label class="f">เหตุผล<select id="osReason"><option value="">เลือกเหตุผล</option>${OUT_REASONS.map(r=>`<option${SL.reason===r?' selected':''}>${r}</option>`).join('')}</select></label>`:'<p class="small muted" style="margin:0">ราคาที่จ่ายดูจากใบเสร็จหรือที่จ่ายจริง ไม่รู้ปล่อยว่างได้</p>'}
+  <p class="small" id="isErr" style="color:var(--chili);margin:0" aria-live="polite"></p>
+  <button class="primary" data-act="stockSave" style="min-height:56px;font-size:17px">${out?'บันทึกส่งออก':'บันทึกรับเข้า'}</button></div>`,out?'ส่งออก':'รับเข้า');
+  const q=document.getElementById('isq');q.addEventListener('input',()=>{keepLines();SL.q=q.value;redrawResults()});
+  q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const r=findItems(SL.q);if(r.length)pickItem(r[0].id)}})}
+function redrawResults(){const box=document.getElementById('isr');if(!box)return;const res=findItems(SL.q);
+  box.innerHTML=SL.q?(res.length?`<div class="ires">${res.map(itemBtn).join('')}</div>`:'<p class="small muted" style="margin:0">ไม่พบ ลองพิมพ์ใหม่ หรือให้เจ้าของเพิ่มรายการในหน้าเจ้าของ</p>'):`<div class="small muted" style="margin-bottom:6px">ใช้บ่อย</div><div class="chips">${freqItems().map(i=>`<button type="button" class="chip" data-pick="${i.id}">${esc(i.code)} ${esc(i.name)}</button>`).join('')}</div>`}
+function keepLines(){if(!SL)return;SL.lines.forEach((l,n)=>{const q=document.getElementById('iq-'+n),b=document.getElementById('ib-'+n);if(q)l.qty=q.value===''?null:Number(q.value);if(b)l.cost=b.value===''?null:Number(b.value)});const r=document.getElementById('osReason');if(r)SL.reason=r.value}
+function pickItem(id){keepLines();const it=ITEMS.find(i=>String(i.id)===String(id));if(!it)return;let n=SL.lines.findIndex(l=>l.item_id===it.id);
+  if(n<0){SL.lines.push({item_id:it.id,code:it.code,name:it.name,unit:it.unit,cut:it.cut||null,qty:null,cost:null});n=SL.lines.length-1}
+  SL.q='';drawStock();const q=document.getElementById('iq-'+n);if(q)q.focus()}
+function saveStock(){keepLines();const err=document.getElementById('isErr'),out=SL.kind==='out';
+  if(!SL.lines.length){err.textContent='ยังไม่ได้เลือกวัตถุดิบ';return}
+  for(const l of SL.lines){if(!(l.qty>0)){err.textContent='ใส่จำนวนของ '+l.name+' ให้มากกว่า 0';return}
+    if(l.qty>(l.unit==='กก.'?20:1000)){err.textContent='จำนวน '+l.name+' มากผิดปกติ ตรวจอีกครั้ง';return}
+    if(l.cost!=null&&(l.cost<0||l.cost>20000)){err.textContent='ราคา '+l.name+' ผิดปกติ ตรวจอีกครั้ง';return}}
+  if(out&&!SL.reason){err.textContent='เลือกเหตุผลก่อน';return}
+  const now=Date.now(),rows=SL.lines.map(l=>({id:newId(),kind:out?'out':'in',item_id:l.item_id,code:l.code,name:l.name,unit:l.unit,qty:l.qty,cut:l.cut,grams:l.cut&&l.unit==='กก.'?Math.round(l.qty*1000):null,cost:out?null:(l.cost!=null?Math.round(l.cost*100)/100:null),reason:out?SL.reason:null,t:now,_s:false}));
+  D.transfers=(D.transfers||[]).concat(rows);bumpUse(SL.lines.map(l=>l.code));SL=null;save();closeSheet();render();buzz();toast(out?'บันทึกส่งออกแล้ว':'บันทึกรับเข้าแล้ว')}
+function outSheet(){stockSheet('out')}
+function recvSheet(){stockSheet('in')}
 function openDayNow(rows){if(pendingOf(D))ARCH.push(D);D=blankDay();D.open=true;D.float=startFloat;D.openedAt=Date.now();D.meatIn=null;D.transfers=rows||[];
   if(rows&&rows.length)rows.forEach(r=>r.t=D.openedAt);startStep=1;startFloat=null;cart=[];save();render();buzz()}
 function renderStart(){const box=document.getElementById('startDay'),main=document.getElementById('sellMain');const need=!D.open||!!D.closed;
@@ -576,6 +630,7 @@ function closeCardHtml(s){const wq=waiting().length?`<p class="note" style="marg
     <tr><td>ค่าใช้จ่ายวันนี้</td><td class="r num">${baht(s.paid)} บาท</td></tr><tr><th>เงินสดที่นับได้</th><th class="r num" style="font-size:20px">${baht(pc.counted||0)} บาท</th></tr></table>
     <table><tr><th>หมู</th><th class="r">รับเข้า (กก.)</th><th class="r">ส่งออก (กก.)</th><th class="r">เหลือ (กรัม)</th></tr>
     ${MEATS.map(([k,n])=>`<tr><td>${n}</td><td class="r num">${kgText(io(k,'in'))}</td><td class="r num">${kgText(io(k,'out'))}</td><td class="r num">${baht((pc.meatLeft||{})[k]||0)}</td></tr>`).join('')}</table>
+    ${(()=>{const o=netByItem().filter(e=>!/^P0[123]$/.test(e.code)&&e.name.indexOf('หมู')!==0);return o.length?`<table><tr><th>วัตถุดิบอื่น</th><th class="r">รับเข้า</th><th class="r">ส่งออก</th></tr>${o.map(e=>`<tr><td>${esc(e.name)}</td><td class="r num">${fmtQ(e.inn)} ${esc(e.unit)}</td><td class="r num">${e.out?fmtQ(e.out)+' '+esc(e.unit):'–'}</td></tr>`).join('')}</table>`:''})()}
     <p class="small muted" style="margin:0">ตรวจให้ถูกก่อน จบวันแล้วแก้ไม่ได้ ระบบจะบอกว่าเงินตรง เกิน หรือขาด หลังกดจบวัน</p>
     <div class="grid2"><button data-act="closeBack" data-to="cash">‹ ย้อนกลับ</button><button class="primary" data-act="endDay" style="min-height:56px;font-size:17px">จบวัน</button></div>`}
 /* ค่าที่กรอกไว้แล้วกลับมาเมื่อย้อนขั้น */
@@ -630,6 +685,7 @@ document.getElementById('saveSet').onclick=saveSet;
 document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 document.getElementById('cartList').addEventListener('click',e=>{const i=e.target.dataset.rm;if(i!=null){cart.splice(+i,1);render()}});
 sheet.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.pick){pickItem(d.pick);return}if(d.rmline!=null&&SL){keepLines();SL.lines.splice(+d.rmline,1);drawStock();return}if(d.act==='stockSave'){saveStock();return}
   if(d.meat){const on=MEATS.filter(([k])=>cur.meat[k]).length;if(cur.meat[d.meat]&&on===1)return;cur.meat[d.meat]=!cur.meat[d.meat];drawOpt()}
   else if(d.tg){cur[d.tg]=!cur[d.tg];drawOpt()}
   else if(d.add){cur.add[d.add]=Math.max(0,Math.min(9,cur.add[d.add]+Number(d.d)));drawOpt()}
