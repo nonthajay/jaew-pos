@@ -426,7 +426,8 @@ function periodStatus(rows){const today=new Date();today.setHours(0,0,0,0);const
 function saveCsv(name,rows){const q=v=>{const s=v==null?'':String(v);return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
   a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
-const fileName=f=>(DEMO?'DEMO_':'')+'jaewhon_'+f+'_'+periodName().code+'.csv';
+const FNAME={receipts:'บิล',receipt_items:'รายการขาย',daily_summary:'สรุปรายวัน',cash_book:'เงินสดรับจ่าย'};
+const fileName=f=>(DEMO?'ทดลอง-':'')+'แจ่วฮ้อน-'+FNAME[f]+'-'+periodName().code+'.csv';
 const COLS={
  receipts:[['receipt_id','รหัสบิล ไม่ซ้ำ'],['business_date','วันขาย (วันที่เปิดร้าน)'],['receipt_datetime','เวลาออกบิล'],['weekday','วันในสัปดาห์ Mon–Sun'],['hour','ชั่วโมงที่ออกบิล 0–23'],['receipt_no','เลขบิลของวันขายนั้น'],
   ['status','paid = ขายสำเร็จ, void = ยกเลิก (รวมยอดเฉพาะ paid)'],['payment_type','cash, qr, comp (ไม่คิดเงิน)'],['qty','ชามที่ขาย'],['comp_qty','ชามฟรี'],['revenue','รายได้ของบิล (บาท)'],
@@ -456,10 +457,10 @@ function dailyCsv(){const out=[COLS.daily_summary.map(c=>c[0])];
   DATA.C.rows.forEach(r=>{const t=new Date(r.d.opened_at),cogs=r.meat+r.other,sell=r.rent+r.wage+r.paid;
     out.push([ymd(t),WD[t.getDay()],r.d.closed_at?'closed':'open',r.bills,r.bowls,r.free,r.cash,r.qr,r.rev,r2(cogs),r2(r.rev-cogs),r.rent,r.wage,r.paid,sell,r2(r.profit),r.diff??'',r.g.neck,r.g.belly,r.g.liver])});
   saveCsv(fileName('daily_summary'),out)}
-function dictCsv(){const out=[['file','column','description_th']];Object.entries(COLS).forEach(([f,cs])=>cs.forEach(c=>out.push([f,c[0],c[1]])));
+function dictCsv(){const out=[['file','column','description_th']];Object.entries(COLS).forEach(([f,cs])=>cs.forEach(c=>out.push([FNAME[f],c[0],c[1]])));
   out.push(['all','(กติกา)','UTF-8 · วันที่ YYYY-MM-DD เวลา YYYY-MM-DD HH:MM เวลาไทย UTC+7 · เงินเป็นบาท · ใช่/ไม่ใช่ = 1/0 · น้ำหนักเป็นกรัม · ช่องว่าง = ไม่มีข้อมูล']);
   out.push(['all','(ต้นทุนตามสูตร)','กรัมตามสูตรตัก × ราคาต่อกก.ในหน้าตั้งค่า + วัตถุดิบอื่น '+S.other+' บาท/ชาม (รวมชามฟรี)']);
-  saveCsv((DEMO?'DEMO_':'')+'jaewhon_columns.csv',out)}
+  saveCsv((DEMO?'ทดลอง-':'')+'แจ่วฮ้อน-คำอธิบายคอลัมน์.csv',out)}
 
 
 /* ---------- ใช้จริงเทียบตามสูตร: ใช้จริง = ยกมา + รับเข้า − เหลือ (หมูเหลือที่ชั่งตอนปิดร้าน) ---------- */
@@ -482,11 +483,11 @@ function reportMenu(){const pn=periodName(),st=periodStatus(DATA.C.rows),opt=(id
   <p class="small muted" style="margin:0">${pn.th} · ${DATA.C.rows.length} วันขาย · <b style="color:${st.closed?'var(--herb)':'var(--warn)'}">${st.label}</b>${DEMO?' · ข้อมูลทดลอง':''}</p>
   ${opt('rmPdf','รายงานผลการดำเนินงาน (PDF)','งบกำไรขาดทุน สิ่งที่เปลี่ยนแปลง แผนซื้อวัตถุดิบ')}
   <div class="small muted" style="margin-top:4px">ข้อมูลดิบ (CSV) สำหรับ Excel / Google Sheets</div>
-  ${opt('rmRc','receipts · 1 แถว = 1 บิล','ช่องทางจ่าย ยอดต่อบิล เวลารอ บิลยกเลิก')}
-  ${opt('rmIt','receipt_items · 1 แถว = 1 รายการในบิล','ละเอียดที่สุด ตัวเลือก ช่วงเวลาขาย วัตถุดิบที่ใช้')}
-  ${opt('rmDs','daily_summary · 1 แถว = 1 วันขาย','งบรายวัน เงินขาด/เกิน วัตถุดิบต่อวัน')}
-  ${opt('rmCb','cash_book · รายงานเงินสดรับ-จ่าย','รับจากการขาย จ่ายซื้อวัตถุดิบและค่าใช้จ่าย เรียงตามเวลา')}
-  ${opt('rmDict','คำอธิบายคอลัมน์','ความหมายของทุกคอลัมน์ในทุกไฟล์')}</div>`);
+  ${opt('rmRc','บิล (1 แถว = 1 บิล)','ช่องทางจ่าย ยอดต่อบิล เวลารอ บิลยกเลิก')}
+  ${opt('rmIt','รายการขาย (1 แถว = 1 รายการในบิล)','ละเอียดที่สุด ตัวเลือก ช่วงเวลาขาย วัตถุดิบที่ใช้')}
+  ${opt('rmDs','สรุปรายวัน (1 แถว = 1 วันขาย)','รายได้ ต้นทุน กำไร เงินขาด/เกิน วัตถุดิบต่อวัน')}
+  ${opt('rmCb','เงินสดรับ-จ่าย','รับจากการขาย จ่ายซื้อวัตถุดิบและค่าใช้จ่าย เรียงตามเวลา ใช้ประกอบการยื่นภาษี')}
+  ${opt('rmDict','คำอธิบายคอลัมน์','หัวคอลัมน์ในไฟล์เป็นภาษาอังกฤษ ไฟล์นี้บอกว่าแต่ละคอลัมน์คืออะไร')}</div>`);
   const go=(id,f)=>$(id).onclick=()=>{closeSheet();f()};go('rmPdf',openReport);go('rmRc',receiptsCsv);go('rmIt',itemsCsv);go('rmDs',dailyCsv);go('rmCb',cashBookCsv);go('rmDict',dictCsv)}
 function openReport(){if(!DATA)return;$('rptDoc').innerHTML=reportHtml();$('rpt').hidden=false;$('rpt').scrollTop=0}
 $('rptClose').onclick=()=>{$('rpt').hidden=true};
@@ -569,7 +570,7 @@ function reportHtml(){const {rows,T}=DATA.C,PT=DATA.PC.T,PR=DATA.PC.rows,n=rows.
     <tr><td>จ่ายซื้อวัตถุดิบ${miss?` <span style="color:${W};font-size:12px">(ไม่มีราคา ${miss} รายการ)</span>`:''}</td><td class="r num">${baht(buy)}</td></tr><tr><td>จ่ายค่าใช้จ่ายเบ็ดเตล็ดหน้าร้าน</td><td class="r num">${baht(pet)}</td></tr>
     <tr><td>ค่าเช่าที่และค่าแรง (ตามตั้งค่า)</td><td class="r num">${baht(est)}</td></tr><tr style="font-weight:600;background:#eef1ed"><td>รวมจ่าย</td><td class="r num">${baht(tout)}</td></tr>
     <tr style="font-weight:700;border-top:2px solid #1b201c"><td>รับสูงกว่าจ่าย</td><td class="r num" style="color:${tin-tout<0?C:Gn}">${baht(tin-tout)}</td></tr></table>
-    <p style="font-size:12px;color:${M};margin:6px 0 0">นับตามเงินที่รับและจ่ายจริงในงวด จึงต่างจากกำไรสุทธิที่คิดต้นทุนตามสูตร · รายการทีละบรรทัดอยู่ในไฟล์ cash_book</p>`})()}</div>
+    <p style="font-size:12px;color:${M};margin:6px 0 0">นับตามเงินที่รับและจ่ายจริงในงวด จึงต่างจากกำไรสุทธิที่คิดต้นทุนตามสูตร · รายการทีละบรรทัดอยู่ในไฟล์ เงินสดรับ-จ่าย</p>`})()}</div>
   <div>${detail}</div>
   <div style="font-size:11.5px;color:${M};border-top:1px solid #d9dfd8;padding-top:6px">หมายเหตุ: รายงานเพื่อการบริหาร จัดทำจากข้อมูลระบบขาย บันทึกตามวันขาย ไม่ได้ผ่านการตรวจสอบบัญชี และไม่ใช่งบการเงินสำหรับยื่นภาษี ·
     ต้นทุนขายคิดตามสูตร: กรัมตามสูตรตัก × ราคาต่อกก. (สันคอ ${S.kg.neck} · สามชั้น ${S.kg.belly} · ตับ ${S.kg.liver} บาท) + วัตถุดิบอื่น ${S.other} บาท/ชาม รวมชามฟรี · ค่าเช่าที่และค่าแรงคิดต่อวันขายตามหน้าตั้งค่า · ยังไม่รวมค่าแก๊สและค่าเดินทาง · คำศัพท์และสูตรตามเอกสาร "มาตรฐานรายงานและข้อมูล แจ่วฮ้อน"</div>`}
