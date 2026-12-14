@@ -85,6 +85,9 @@ nav.tabs button[aria-current="page"]{color:var(--chili);font-weight:600}
 .rk div{border:1px solid #d9dfd8;border-radius:8px;padding:8px 10px}.rk .k{font-size:12px;color:#59625b}.rk .v{font-family:var(--f-num);font-size:19px;display:block;line-height:1.3}
 @media (max-width:520px){.rk{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .rsec{break-inside:avoid}
+/* รายงานขาวดำ: ถ่ายเอกสารแล้วอ่านออก ไม่พึ่งสี จุดสำคัญใช้ตัวหนาแทน */
+.rpt-doc [style*="#c4321d"],.rpt-doc [style*="#2c7446"],.rpt-doc [style*="#9a5b00"]{color:#1b201c!important;font-weight:600}
+.rpt-doc [style*="background:#fbefd9"],.rpt-doc [style*="background:#e3f1e7"]{background:#fff!important;border:1px solid #1b201c}
 /* จอกว้าง (โน้ตบุ๊ก/แท็บเล็ตแนวนอน): ขยายเนื้อหา จัดการ์ดเป็นสองคอลัมน์ */
 @media (min-width:900px){
   body{padding-left:32px;padding-right:32px}
@@ -585,18 +588,44 @@ function cashBook(){const out=[],rows=DATA.C.rows;
   return out.sort((a,b)=>a.t-b.t)}
 function cashBookCsv(){const out=[COLS.cash_book.map(c=>c[0])];cashBook().forEach(e=>out.push([ymd(e.t),pad2(e.t.getHours())+':'+pad2(e.t.getMinutes()),e.desc,e.cat,e.rin??'',e.rout??'',e.src,e.est?1:0]));saveCsv(fileName('cash_book'),out)}
 
+/* ---------- รายงานผลการดำเนินงานแบบ CSV: เนื้อหาเดียวกับ PDF แยกเป็นตอน เปิดใน Excel ได้ ---------- */
+function reportCsv(){const {rows,T}=DATA.C,PT=DATA.PC.T,PR=DATA.PC.rows,n=rows.length,pn=periodName(),st=periodStatus(rows),A=fin(T,n),B=fin(PT,PR.length);
+  const r2_=v=>v==null?'':Math.round(v*100)/100,pc=(v,b)=>b?r2_(v/b*100):'',ch=(a,b)=>PR.length&&b?r2_((a-b)/Math.abs(b)*100):'',[pf,pt]=prevRange(),o=[];
+  o.push(['รายงานผลการดำเนินงาน แจ่วฮ้อน',pn.th]);o.push(['งวด',ymd(P.from)+' ถึง '+ymd(P.to)],['วันขาย',n],['สถานะ',st.label],['งวดก่อน',ymd(pf)+' ถึง '+ymd(pt)],['จัดทำ',isoDT(Date.now())]);if(DEMO)o.push(['หมายเหตุ','ข้อมูลทดลอง ไม่ใช่ยอดจริง']);
+  o.push([],['ตัวชี้วัด','งวดนี้','งวดก่อน','เปลี่ยนแปลง %']);
+  [['รายได้ (บาท)',A.rev,B.rev],['กำไรสุทธิ (บาท)',A.np,B.np],['อัตรากำไรขั้นต้น %',A.gpPct*100,B.gpPct*100],['อัตรากำไรสุทธิ %',A.npPct*100,B.npPct*100],['Food cost %',A.foodPct*100,B.foodPct*100],['Prime cost %',A.primePct*100,B.primePct*100],
+   ['ชามที่ขาย',A.bowls,B.bowls],['ยอดเฉลี่ยต่อบิล (บาท)',A.avgTicket,B.avgTicket],['รายได้เฉลี่ยต่อวันขาย (บาท)',A.revPerDay,B.revPerDay],['ต้นทุนขายต่อชาม (บาท)',A.cogsPerBowl,B.cogsPerBowl]].forEach(([k,a,b])=>o.push([k,r2_(a),PR.length?r2_(b):'',/%$/.test(k)?'':ch(a,b)]));
+  o.push([],['สิ่งที่เปลี่ยนแปลงเทียบงวดก่อน']);changeNotes(A,B,rows).forEach(x=>o.push([typeof x==='string'?x:(x.good?'':'ต้องดู: ')+x.t]));
+  o.push([],['งบกำไรขาดทุน','งวดนี้ (บาท)','% ของรายได้','งวดก่อน (บาท)','เปลี่ยนแปลง %']);
+  [['รายได้จากการขาย – เงินสด','cash'],['รายได้จากการขาย – โอน/QR','qr'],['รวมรายได้จากการขาย','rev'],['ต้นทุนหมู','meat'],['วัตถุดิบอื่นและบรรจุภัณฑ์','other'],['รวมต้นทุนขาย','cogs'],['กำไรขั้นต้น','gp'],
+   ['ค่าเช่าที่','rent'],['ค่าแรง','wage'],['ค่าใช้จ่ายเบ็ดเตล็ดหน้าร้าน','paid'],['รวมต้นทุนในการจัดจำหน่าย','selling'],['ค่าใช้จ่ายในการบริหาร','admin'],['กำไร (ขาดทุน) สุทธิ','np']].forEach(([k,f])=>o.push([k,r2_(A[f]),pc(A[f],A.rev),PR.length?r2_(B[f]):'',ch(A[f],B[f])]));
+  const av=avt();if(av){o.push([],['ใช้จริงเทียบตามสูตร (กก.)','ยกมา','รับเข้าสุทธิ','เหลือ','ใช้จริง','ตามสูตร','ส่วนต่าง %','ราคาซื้อจริง/กก.','ราคาตั้ง/กก.']);
+    av.forEach(a=>o.push(['หมู'+a.nm,r2_(a.b/1000),r2_(a.rec/1000),a.e==null?'':r2_(a.e/1000),a.actual==null?'':r2_(a.actual/1000),r2_(a.theo/1000),a.varPct==null?'':r2_(a.varPct*100),r2_(a.ppk),S.kg[a.k]]))}
+  const g={};(DATA.ST?DATA.ST.moves:[]).filter(m=>!m.cut).forEach(m=>{const k=m.item_id||moveName(m),e=g[k]=g[k]||{code:(itemOf(m)||{}).code||'',name:moveName(m),unit:moveUnit(m),inn:0,out:0,cost:0,miss:0};if(m.kind==='out')e.out+=moveQty(m);else{e.inn+=moveQty(m);if(m.cost_baht==null)e.miss++;else e.cost+=Number(m.cost_baht)}});
+  if(Object.keys(g).length){o.push([],['วัตถุดิบอื่น','รหัส','หน่วย','รับเข้า','ส่งออก','จ่ายจริง (บาท)','รายการไม่มีราคา']);Object.values(g).sort((a,b)=>a.code.localeCompare(b.code)).forEach(e=>o.push([e.name,e.code,e.unit,r2_(e.inn),r2_(e.out),r2_(e.cost),e.miss]))}
+  o.push([],['แผนซื้อต่อวันขาย','วันขายในงวด','ชามเฉลี่ย',...MEATS.map(([,nm])=>nm+' ควรเตรียม (กก.)'),...MEATS.map(([,nm])=>nm+' เฉลี่ย (กก.)')]);
+  buyPlan(rows).forEach(p=>o.push([WDTH[p.w],p.n,r2_(p.bowls.m),...MEATS.map(([k])=>r2_(p.meat[k].s/1000)),...MEATS.map(([k])=>r2_(p.meat[k].m/1000))]));
+  const cb=cashBook(),out_=f=>cb.filter(f).reduce((x,e)=>x+(e.rout||0),0),buy=out_(e=>e.cat==='ซื้อวัตถุดิบ'),pet=out_(e=>e.src==='paid_out'),est=out_(e=>e.est);
+  o.push([],['สรุปเงินสดรับ-จ่าย','บาท'],['รับเงินสด',A.cash],['รับโอน/QR',A.qr],['รวมรับ',A.rev],['จ่ายซื้อวัตถุดิบ',r2_(buy)],['จ่ายค่าใช้จ่ายเบ็ดเตล็ดหน้าร้าน',pet],['ค่าเช่าที่และค่าแรง (ตามตั้งค่า)',est],['รวมจ่าย',r2_(buy+pet+est)],['รับสูงกว่าจ่าย',r2_(A.rev-buy-pet-est)]);
+  o.push([],['การควบคุมเงินสด'],['วันขายที่ปิดร้านแล้ว',rows.filter(r=>r.d.closed_at).length],['เงินขาดรวม',T.short],['เงินเกินรวม',T.over],['บิลยกเลิก',rows.reduce((a,r)=>a+r.voids,0)],['ชามฟรี',T.free]);
+  o.push([],['รายละเอียดรายวัน','วัน','ชาม','เงินสด','QR','รายได้','กำไรขั้นต้น','กำไรสุทธิ','เงินขาด/เกิน']);
+  rows.forEach(r=>{const t=new Date(r.d.opened_at);o.push([ymd(t),WDTH[t.getDay()],r.bowls,r.cash,r.qr,r.rev,r2_(r.rev-r.meat-r.other),r2_(r.profit),r.diff??''])});
+  o.push(['รวม','',A.bowls,A.cash,A.qr,A.rev,r2_(A.gp),r2_(A.np),T.short||T.over?T.over-T.short:'']);
+  saveCsv((DEMO?'ทดลอง-':'')+'แจ่วฮ้อน-'+pn.kind+'-'+pn.code+(st.closed?'':'-เบื้องต้น')+'.csv',o)}
+
 /* ---------- เมนูรายงาน ---------- */
 function reportMenu(){const pn=periodName(),st=periodStatus(DATA.C.rows),opt=(id,t,d)=>`<button id="${id}" style="text-align:left;min-height:60px"><b>${t}</b><div class="small muted">${d}</div></button>`;
   openSheet(`<div style="display:flex;flex-direction:column;gap:10px"><div class="row"><h2 style="font-size:18px">รายงาน</h2><button data-close style="min-height:36px;padding:4px 12px">ปิด</button></div>
   <p class="small muted" style="margin:0">${pn.th} · ${DATA.C.rows.length} วันขาย · <b style="color:${st.closed?'var(--herb)':'var(--warn)'}">${st.label}</b>${DEMO?' · ข้อมูลทดลอง':''}</p>
   ${opt('rmPdf','รายงานผลการดำเนินงาน (PDF)','งบกำไรขาดทุน สิ่งที่เปลี่ยนแปลง แผนซื้อวัตถุดิบ')}
+  ${opt('rmRcsv','รายงานผลการดำเนินงาน (CSV)','เนื้อหาเดียวกับ PDF เปิดแก้หรือคำนวณต่อใน Excel ได้')}
   <div class="small muted" style="margin-top:4px">ข้อมูลดิบ (CSV) สำหรับ Excel / Google Sheets</div>
   ${opt('rmRc','บิล (1 แถว = 1 บิล)','ช่องทางจ่าย ยอดต่อบิล เวลารอ บิลยกเลิก')}
   ${opt('rmIt','รายการขาย (1 แถว = 1 รายการในบิล)','ละเอียดที่สุด ตัวเลือก ช่วงเวลาขาย วัตถุดิบที่ใช้')}
   ${opt('rmDs','สรุปรายวัน (1 แถว = 1 วันขาย)','รายได้ ต้นทุน กำไร เงินขาด/เกิน วัตถุดิบต่อวัน')}
   ${opt('rmCb','เงินสดรับ-จ่าย','รับจากการขาย จ่ายซื้อวัตถุดิบและค่าใช้จ่าย เรียงตามเวลา ใช้ประกอบการยื่นภาษี')}
   ${opt('rmDict','คำอธิบายคอลัมน์','หัวคอลัมน์ในไฟล์เป็นภาษาอังกฤษ ไฟล์นี้บอกว่าแต่ละคอลัมน์คืออะไร')}</div>`);
-  const go=(id,f)=>$(id).onclick=()=>{closeSheet();f()};go('rmPdf',openReport);go('rmRc',receiptsCsv);go('rmIt',itemsCsv);go('rmDs',dailyCsv);go('rmCb',cashBookCsv);go('rmDict',dictCsv)}
+  const go=(id,f)=>$(id).onclick=()=>{closeSheet();f()};go('rmPdf',openReport);go('rmRcsv',reportCsv);go('rmRc',receiptsCsv);go('rmIt',itemsCsv);go('rmDs',dailyCsv);go('rmCb',cashBookCsv);go('rmDict',dictCsv)}
 function openReport(){if(!DATA)return;$('rptDoc').innerHTML=reportHtml();
   /* หัวท้ายกระดาษตอนพิมพ์: ชื่อรายงาน งวด และเลขหน้า ไว้เข้าแฟ้มแล้วหยิบแผ่นไหนก็รู้ว่าเป็นของอะไร */
   {const pn=periodName(),st=periodStatus(DATA.C.rows),q=t=>'"'+t.replace(/"/g,'')+'"';let el=$('pageStyle');if(!el){el=document.createElement('style');el.id='pageStyle';document.head.appendChild(el)}
@@ -650,7 +679,7 @@ function reportHtml(){const {rows,T}=DATA.C,PT=DATA.PC.T,PR=DATA.PC.rows,n=rows.
   const cnt={};DATA.R.orders.filter(o=>o.status!=='void').forEach(o=>o.lines.forEach(l=>tags(l.opt).forEach(t=>cnt[t]=(cnt[t]||0)+l.qty)));const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,6);
   return head+`
   <div class="rk rsec">${kpi.map(([k,v,d])=>`<div><span class="k">${k}</span><span class="v">${v}</span><span style="font-size:12px;color:${M}">${d}</span></div>`).join('')}</div>
-  <div class="rsec"><h2>1. สิ่งที่เปลี่ยนแปลงเทียบงวดก่อน</h2><ul style="margin:6px 0 0;padding-left:20px;font-size:13.5px">${notes.map(x=>typeof x==='string'?`<li style="color:${M}">${x}</li>`:`<li><span style="color:${x.good?Gn:C}">●</span> ${x.t}</li>`).join('')}</ul>
+  <div class="rsec"><h2>1. สิ่งที่เปลี่ยนแปลงเทียบงวดก่อน</h2><ul style="margin:6px 0 0;padding-left:20px;font-size:13.5px">${notes.map(x=>typeof x==='string'?`<li style="color:${M}">${x}</li>`:`<li>${x.good?'':'<b>ต้องดู:</b> '}${x.t}</li>`).join('')}</ul>
     <p style="font-size:12px;color:${M};margin:6px 0 0">ระบบเขียนจากตัวเลข เจ้าของเติมสาเหตุก่อนปิดงวด · งวดก่อน = ${(()=>{const [f,t]=prevRange();return dlong(f)+' – '+dlong(t)})()}${hasPrev?' ('+PR.length+' วันขาย)':''}</p></div>
   <div><h2>2. งบกำไรขาดทุน</h2><table><thead><tr><th>รายการ</th><th class="r">งวดนี้ (บาท)</th><th class="r">% ของรายได้</th><th class="r">งวดก่อน</th><th class="r">เปลี่ยนแปลง</th></tr></thead>
     <tr style="font-weight:600"><td colspan="5">รายได้</td></tr>${L('รายได้จากการขาย – เงินสด',A.cash,B.cash,{ind:1})}${L('รายได้จากการขาย – โอน/QR',A.qr,B.qr,{ind:1})}${L('รวมรายได้จากการขาย',A.rev,B.rev,{tot:1})}
