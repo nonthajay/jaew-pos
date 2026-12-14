@@ -157,7 +157,7 @@ nav.tabs button[aria-current="page"]{color:var(--chili);font-weight:600}
         <button data-sec="menu"><span><b>เมนูและราคา</b><span class="small muted" id="sum_menu"></span></span><span class="chev">›</span></button>
         <button data-sec="recipe"><span><b>สูตรตัก</b><span class="small muted" id="sum_recipe"></span></span><span class="chev">›</span></button></div></div>
       <div class="card setgrp"><div class="sethead">ต้นทุน</div><div class="list">
-        <button data-sec="cost"><span><b>ต้นทุนวัตถุดิบ</b><span class="small muted" id="sum_cost"></span></span><span class="chev">›</span></button>
+        <button data-sec="cost"><span><b>ต้นทุนต่อชาม</b><span class="small muted" id="sum_cost"></span></span><span class="chev">›</span></button>
         <button data-sec="fixed"><span><b>ค่าที่และค่าแรง</b><span class="small muted" id="sum_fixed"></span></span><span class="chev">›</span></button>
         <button data-sec="items"><span><b>รายการวัตถุดิบ</b><span class="small muted" id="sum_items"></span></span><span class="chev">›</span></button></div></div>
       <div class="card setgrp"><div class="sethead">ร้านและบัญชี</div><div class="list">
@@ -456,7 +456,7 @@ const SECS={
   menu:{t:'เมนูและราคา',g:[['',[F('s_price','ชามปกติ','บาท',['price']),F('s_extra','สั่งพิเศษ เพิ่ม','บาท',['extra']),F('s_addon','เพิ่มเนื้อ 1 ครั้ง เพิ่ม','บาท',['addon'])]]]},
   recipe:{t:'สูตรตัก',g:[['ชามปกติ',[F('s_g_neck','สันคอ','กรัม',['grams','neck']),F('s_g_belly','สามชั้น','กรัม',['grams','belly']),F('s_g_liver','ตับ','กรัม',['grams','liver'])]],
     ['เมื่อกดเพิ่มเนื้อ 1 ครั้ง',[F('s_a_neck','สันคอ','กรัม',['addG','neck']),F('s_a_belly','สามชั้น','กรัม',['addG','belly']),F('s_a_liver','ตับ','กรัม',['addG','liver'])]]],note:'ใช้คำนวณว่าแต่ละชามใช้หมูเท่าไร และต้นทุนตามสูตรในรายงาน'},
-  cost:{t:'ต้นทุนวัตถุดิบ',g:[['ราคาหมูต่อกิโล',[F('s_k_neck','สันคอ','บาท/กก.',['kg','neck']),F('s_k_belly','สามชั้น','บาท/กก.',['kg','belly']),F('s_k_liver','ตับ','บาท/กก.',['kg','liver'])]],
+  cost:{t:'ต้นทุนต่อชาม',g:[['ราคาหมูต่อกิโล',[F('s_k_neck','สันคอ','บาท/กก.',['kg','neck']),F('s_k_belly','สามชั้น','บาท/กก.',['kg','belly']),F('s_k_liver','ตับ','บาท/กก.',['kg','liver'])]],
     ['วัตถุดิบอื่น',[F('s_other','ชาม ฝา ผัก ซุป ฯลฯ','บาท/ชาม',['other'])]]],note:'ราคาหมูตรงนี้ใช้คิดต้นทุนตามสูตรในรายงาน และอัปเดตราคา P01–P03 ในรายการวัตถุดิบให้ตรงกัน'},
   fixed:{t:'ค่าที่และค่าแรง',g:[['ค่าที่ต่อวันขาย',[F('s_rent_thu','วันพฤหัส','บาท',['rentThu']),F('s_rent_sun','วันอาทิตย์','บาท',['rentSun']),F('s_rent_other','วันอื่น','บาท',['rentOther'])]],
     ['ค่าแรงต่อวันขาย',[F('s_wage','ค่าแรง','บาท',['wage'])]]],note:'ยังไม่ได้จ่ายจริงก็ได้ ใช้คิดกำไรสุทธิในรายงาน'},
@@ -470,7 +470,8 @@ function secSheet(k){if(k==='items')return itemsSheet();if(k==='account')return 
   openSheet(`<div style="display:flex;flex-direction:column;gap:4px"><div class="row"><h2 style="font-size:18px">${sec.t}</h2><button data-close style="min-height:36px;padding:4px 12px">ปิด</button></div>
     ${sec.g.map(([gt,fs])=>`${gt?`<div class="fgrp">${gt}</div>`:''}${fs.map(f=>`<label class="fld" for="${f.id}"><span>${f.label}</span><input id="${f.id}" type="number" inputmode="decimal" min="0" value="${getP(f.path)??''}"><em>${f.unit}</em></label>`).join('')}`).join('')}
     ${sec.note?`<p class="small muted" style="margin:8px 0 0">${sec.note}</p>`:''}<p class="small bad" id="secErr" style="margin:4px 0 0"></p>
-    <button class="primary" id="secSave" style="margin-top:6px">บันทึก</button></div>`);
+    <button class="primary" id="secSave" style="margin-top:6px">บันทึก</button>${k==='cost'?'<button id="goItems" style="margin-top:4px">จัดการรายการวัตถุดิบ (เพิ่ม แก้ ปิดใช้) ›</button>':''}</div>`);
+  if(k==='cost')$('goItems').onclick=()=>itemsSheet();
   $('secSave').onclick=async()=>{const next=JSON.parse(JSON.stringify(S)),err=$('secErr');let bad='';
     sec.g.forEach(([,fs])=>fs.forEach(f=>{const raw=$(f.id).value,n=Number(raw);if(raw===''||!(n>=0)){bad=bad||f.label;return}if(f.path.length>1){next[f.path[0]]=next[f.path[0]]||{};next[f.path[0]][f.path[1]]=n}else next[f.path[0]]=n}));
     if(bad){err.textContent='ใส่ตัวเลขให้ครบ (ช่อง '+bad+')';return}if(k==='shop'&&next.cards<1){err.textContent='ต้องมีบัตรคิวอย่างน้อย 1 ใบ';return}
