@@ -159,7 +159,37 @@ nav.tabs button[aria-current="page"]{color:var(--chili);font-weight:600}
 <script src="supabase-config.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-const SB=window.supabase.createClient(JAEW_SUPABASE.url,JAEW_SUPABASE.publishableKey,{auth:{persistSession:true,autoRefreshToken:true}});
+/* ---------- โหมดทดลอง: เปิดด้วย owner.html?demo  สร้างข้อมูลปลอมย้อนหลัง ~2 เดือนในเครื่อง ไม่แตะฐานข้อมูลจริง ---------- */
+const DEMO=new URLSearchParams(location.search).has('demo');
+function demoData(){const DM=[['neck'],['belly'],['liver']];let seed=20261214;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};const ri=(a,b)=>a+Math.floor(rnd()*(b-a+1));
+  const id=()=>'x'+Math.floor(rnd()*1e12).toString(36)+Math.floor(rnd()*1e12).toString(36);
+  const G={neck:40,belly:25,liver:21},AG={neck:20,belly:20,liver:30},days=[],orders=[],pos=[],moves=[];
+  const now=new Date(),start=new Date(now.getFullYear(),now.getMonth()-2,1),end=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1);
+  for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){const w=d.getDay();if(w!==4&&w!==0)continue;
+    const open=new Date(d);open.setHours(16,ri(0,40),0,0);const dayId=id(),wk=Math.floor((d-start)/(7*864e5));
+    const n=Math.max(18,Math.round((w===0?42:32)+wk*0.8+ri(-8,8)));let cash=0,t=+open+20*60e3;
+    const buy={neck:ri(13,17)*100+200*Math.round(n/10),belly:ri(9,12)*100+100*Math.round(n/10),liver:ri(8,11)*100+100*Math.round(n/10)};
+    DM.forEach(([k])=>moves.push({id:id(),created_at:new Date(+open-30*60e3).toISOString(),cut:k,grams:buy[k],kind:'in',note:'พนักงานรับ'}));
+    for(let i=1;i<=n;i++){t+=ri(2,9)*60e3;const lines=[],nl=rnd()<0.12?2:1;
+      for(let j=0;j<nl;j++){const opt={meat:{neck:true,belly:true,liver:rnd()>0.12},noVeg:rnd()<0.07,sep:rnd()<0.1,extra:rnd()<0.16,add:{neck:rnd()<0.06?1:0,belly:rnd()<0.04?1:0,liver:rnd()<0.03?1:0}};
+        const sel=DM.map(m=>m[0]).filter(k=>opt.meat[k]),sum=sel.reduce((a,k)=>a+G[k],0),tot=G.neck+G.belly+G.liver,m=opt.extra?1.5:1,g={neck:0,belly:0,liver:0};
+        sel.forEach(k=>g[k]=Math.round(G[k]/sum*tot*m));DM.forEach(([k])=>g[k]+=opt.add[k]*AG[k]);
+        const qty=rnd()<0.18?2:1,price=69+(opt.extra?20:0)+(opt.add.neck+opt.add.belly+opt.add.liver)*10;lines.push({opt,qty,g,price})}
+      const total=lines.reduce((a,l)=>a+l.price*l.qty,0),r=rnd(),free=r<0.025,pay=free?'free':r<0.62?'cash':'qr',voided=!free&&rnd()<0.015;
+      if(pay==='cash'&&!voided)cash+=total;
+      orders.push({id:id(),day_id:dayId,bill_no:i,card:(i-1)%10+1,created_at:new Date(t).toISOString(),total:free?0:total,pay,received:pay==='cash'?Math.ceil(total/100)*100:free?0:total,
+        status:voided?'void':'served',served_at:new Date(t+ri(2,11)*60e3).toISOString(),void_reason:voided?'กดผิด':null,note:free?(rnd()<0.5?'พนักงานกิน':'แจก/ชิม'):null,lines})}
+    const ice=rnd()<0.7?[{id:id(),day_id:dayId,amount:ri(2,4)*10,note:'ค่าน้ำแข็ง',created_at:new Date(+open+3600e3).toISOString()}]:[];pos.push(...ice);
+    const paid=ice.reduce((a,p)=>a+p.amount,0),expected=500+cash-paid,dr=rnd(),diff=dr<0.08?-ri(25,60):dr<0.25?ri(-10,10):0;
+    const close=new Date(t+40*60e3);days.push({id:dayId,opened_at:open.toISOString(),float_baht:500,closed_at:close.toISOString(),counted:expected+diff,expected,diff,meat_in:null,meat_left:null})}
+  return{days,orders,paid_outs:pos,stock_moves:moves,settings:[]}}
+function demoClient(){const DB=demoData();
+  const q=t=>{let rows=(DB[t]||[]).slice(),single=false;const b={select(){return b},gte(c,v){rows=rows.filter(r=>r[c]>=v);return b},lte(c,v){rows=rows.filter(r=>r[c]<=v);return b},eq(c,v){rows=rows.filter(r=>r[c]===v);return b},
+    in(c,v){rows=rows.filter(r=>v.includes(r[c]));return b},not(c,op,v){rows=rows.filter(r=>r[c]!=null);return b},order(c,o){const a=!o||o.ascending!==false;rows.sort((x,y)=>(x[c]>y[c]?1:-1)*(a?1:-1));return b},limit(n){rows=rows.slice(0,n);return b},
+    maybeSingle(){single=true;return b},insert(x){(DB[t]=DB[t]||[]).push(...[].concat(x).map(r=>Object.assign({id:Math.random().toString(36),created_at:new Date().toISOString()},r)));rows=null;return b},
+    upsert(x){if(t==='settings'){DB.settings=[x]}rows=null;return b},then(res,rej){return Promise.resolve({data:single?(rows&&rows[0])||null:rows,error:null}).then(res,rej)}};return b};
+  return{from:q,auth:{getSession:async()=>({data:{session:{user:{email:'demo'}}}}),signInWithPassword:async()=>({error:null}),signOut:async()=>{}},channel(){const c={on(){return c},subscribe(){return c}};return c}}}
+const SB=DEMO?demoClient():window.supabase.createClient(JAEW_SUPABASE.url,JAEW_SUPABASE.publishableKey,{auth:{persistSession:true,autoRefreshToken:true}});
 const MEATS=[['neck','สันคอ'],['belly','สามชั้น'],['liver','ตับ']];
 const baht=n=>Math.round(n||0).toLocaleString('th-TH');
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -358,7 +388,7 @@ function reportMenu(){openSheet(`<div style="display:flex;flex-direction:column;
   $('rmCsv').onclick=()=>{closeSheet();downloadCsv()};$('rmPdf').onclick=()=>{closeSheet();openReport()}}
 function openReport(){if(!DATA)return;$('rptDoc').innerHTML=reportHtml();$('rpt').hidden=false;$('rpt').scrollTop=0}
 $('rptClose').onclick=()=>{$('rpt').hidden=true};
-$('rptPrint').onclick=()=>{const t=document.title;document.title='รายงานแจ่วหมู '+ymd(P.from)+' ถึง '+ymd(P.to);try{window.print()}catch(e){}setTimeout(()=>document.title=t,1000)};
+$('rptPrint').onclick=()=>{const t=document.title;document.title=(DEMO?'[ทดลอง] ':'')+'รายงานแจ่วหมู '+ymd(P.from)+' ถึง '+ymd(P.to);try{window.print()}catch(e){}setTimeout(()=>document.title=t,1000)};
 function reportHtml(){const {rows,T}=DATA.C,PT=DATA.PC.T,n=rows.length;
   if(!n)return '<h1>รายงานแจ่วหมู</h1><p>ไม่มีวันขายในช่วง '+dlong(P.from)+' – '+dlong(P.to)+'</p>';
   const cost=T.meat+T.other+T.rent+T.wage,margin=T.rev?T.profit/T.rev*100:0;
@@ -369,7 +399,7 @@ function reportHtml(){const {rows,T}=DATA.C,PT=DATA.PC.T,n=rows.length;
   const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,6);
   const off=rows.filter(r=>r.diff!=null&&Math.abs(r.diff)>20),closed=rows.filter(r=>r.diff!=null).length,voids=rows.reduce((a,r)=>a+r.voids,0);
   const best=rows.reduce((a,r)=>r.rev>a.rev?r:a,rows[0]);
-  return `<div class="rsec"><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:8px;flex-wrap:wrap"><div><h1>รายงานสรุป แจ่วหมู</h1>
+  return `${DEMO?'<div style="background:#fbefd9;color:#9a5b00;padding:6px 10px;border-radius:6px;font-size:13px">ตัวอย่างจากข้อมูลทดลอง ไม่ใช่ยอดขายจริง</div>':''}<div class="rsec"><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:8px;flex-wrap:wrap"><div><h1>รายงานสรุป แจ่วหมู</h1>
     <div>ช่วง ${dlong(P.from)} – ${dlong(P.to)} · ขาย ${n} วัน</div></div><div style="font-size:12px;color:#59625b">ออกรายงาน ${dlong(Date.now())} ${hm(Date.now())}</div></div></div>
   <div class="rk rsec">${kp('ยอดขาย (บาท)',baht(T.rev),cmp(T.rev,PT.rev))}${kp('ชามที่ขาย',baht(T.bowls),cmp(T.bowls,PT.bowls))}${kp('กำไรสุทธิ (บาท)',`<span style="color:${T.profit<0?'#c4321d':'#2c7446'}">${baht(T.profit)}</span>`,cmp(T.profit,PT.profit))}${kp('กำไร / ยอดขาย',margin.toFixed(0)+'%')}
     ${kp('ยอดขายเฉลี่ย / วัน',baht(T.rev/n))}${kp('ชามเฉลี่ย / วัน',(T.bowls/n).toFixed(1))}${kp('บิล',baht(T.bills),`<span style="font-size:12px;color:#59625b">เฉลี่ย ${baht(T.bills?T.rev/T.bills:0)} / บิล</span>`)}${kp('วันขายดีสุด',baht(best.rev),`<span style="font-size:12px;color:#59625b">${dshort(best.d.opened_at)}</span>`)}</div>
@@ -408,7 +438,7 @@ $('cGo').onclick=()=>{if($('cFrom').value&&$('cTo').value)setPreset('custom')};
 function reload(){clearTimeout(timer);timer=setTimeout(()=>{refresh();if(tab==='stock')loadStock()},400)}
 function subscribe(){if(channel)return;channel=SB.channel('owner-live');['orders','days','paid_outs','stock_moves'].forEach(t=>channel.on('postgres_changes',{event:'*',schema:'public',table:t},reload));
   channel.subscribe(st=>{if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){$('live').textContent='ดึงข้อมูลทุก 30 วินาที';$('live').className='pill warn'}})}
-async function showApp(){$('loginForm').hidden=true;$('app').hidden=false;$('tabs').hidden=false;setPreset('today');subscribe();setInterval(()=>{if(!document.hidden)refresh()},30000)}
+async function showApp(){if(DEMO&&!$('demoBar')){document.querySelector('header').insertAdjacentHTML('afterend','<div id="demoBar" class="card" style="background:var(--warn-soft);color:var(--warn);border-color:transparent;padding:10px 14px"><b>ข้อมูลทดลอง</b><span class="small">ตัวเลขปลอมย้อนหลัง 2 เดือน (ขายพฤหัส/อาทิตย์) ไม่ใช่ยอดจริง แก้ไขอะไรก็ไม่บันทึก</span></div>')}$('loginForm').hidden=true;$('app').hidden=false;$('tabs').hidden=false;setPreset('today');subscribe();setInterval(()=>{if(!document.hidden)refresh()},30000)}
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('err').textContent='กำลังล็อกอิน…';
   const {error}=await SB.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});
   if(error){$('err').textContent=error.message==='Invalid login credentials'?'อีเมลหรือรหัสผ่านไม่ถูกต้อง':'ล็อกอินไม่สำเร็จ: '+error.message;return}
