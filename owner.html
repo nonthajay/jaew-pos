@@ -736,5 +736,5 @@ $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('err').t
   if(!isOwner(data&&data.session)){location.replace('./');return}
   $('err').textContent='';showApp()});
 
-(async()=>{const {data}=await SB.auth.getSession();if(data.session&&!isOwner(data.session)){location.replace('./');return}if(data.session)showApp();else{$('loginForm').hidden=false;$('live').textContent='ยังไม่ล็อกอิน';$('live').className='pill warn'}})();
+(async()=>{let {data}=await SB.auth.getSession();if(data.session&&!isOwner(data.session)){const r=await SB.auth.refreshSession();if(r.data&&r.data.session)data={session:r.data.session}}if(data.session&&!isOwner(data.session)){location.replace('./');return}if(data.session)showApp();else{$('loginForm').hidden=false;$('live').textContent='ยังไม่ล็อกอิน';$('live').className='pill warn'}})();
 </script></body></html>

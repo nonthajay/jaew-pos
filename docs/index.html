@@ -320,7 +320,7 @@ function loginSheet(){
     const {error}=await SB.auth.signInWithPassword({email:document.getElementById('liEmail').value.trim(),password:document.getElementById('liPass').value});
     if(error){err.textContent=error.message==='Invalid login credentials'?'อีเมลหรือรหัสผ่านไม่ถูกต้อง':'ล็อกอินไม่สำเร็จ: '+error.message;return}
     closeSheet()})}
-async function onSignedIn(){
+async function onSignedIn(){if(!DEMO&&SB&&session&&!(session.user.app_metadata||{}).role){try{const r=await SB.auth.refreshSession();if(r.data&&r.data.session)session=r.data.session}catch(e){}}
   /* บัญชีเจ้าของ: ส่งของที่ค้างในเครื่องก่อน แล้วไปหน้าภาพรวม */if(!DEMO&&session&&session.user&&session.user.app_metadata&&session.user.app_metadata.role==='owner'){await Promise.race([flush(),new Promise(r=>setTimeout(r,3000))]);location.replace('owner.html');return}
   if(D.sample){D=blankDay();cart=[];saveLocal();render()}await pullSettings();pullItems();await dropDeleted();flush()}
 /* วันที่เจ้าของลบในระบบแล้ว: ล้างออกจากเครื่องด้วย */

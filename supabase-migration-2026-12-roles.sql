@@ -1,9 +1,8 @@
--- แยกสิทธิ์ เจ้าของ / พนักงาน (รันครั้งเดียว ก่อนสร้างบัญชีพนักงาน)
--- 1) บัญชีที่มีอยู่ตอนนี้ทั้งหมดเป็นเจ้าของ  2) บัญชีที่สร้างทีหลังเป็นพนักงาน
+-- แยกสิทธิ์ เจ้าของ / พนักงาน: jaewadmin = เจ้าของ, บัญชีอื่น (เช่น jaewpos1) = พนักงาน
 -- พนักงาน: ขาย/ลงของ/ค่าใช้จ่ายได้ เห็นข้อมูลแค่ 2 วันล่าสุด แก้รายการวัตถุดิบไม่ได้
 -- เจ้าของ: เห็นทุกอย่าง
 
-update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data,'{}'::jsonb) || '{"role":"owner"}'::jsonb;
+update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data,'{}'::jsonb) || '{"role":"owner"}'::jsonb where email = 'jaewadmin@gmail.com';
 
 create or replace function public.is_owner() returns boolean
 language sql stable as $$ select coalesce(auth.jwt()->'app_metadata'->>'role','') = 'owner' $$;
