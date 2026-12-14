@@ -49,6 +49,12 @@ summary{cursor:pointer;font-weight:600;font-size:15px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .list>button{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;padding:10px 2px;min-height:52px}
 .list>button:first-child{border-top:0}
+.setgrp{padding:6px 14px;gap:0}.sethead{font-size:13px;font-weight:600;color:var(--muted);padding:8px 2px 2px}
+.setgrp .list>button>span:first-child{display:flex;flex-direction:column;gap:1px;min-width:0}.setgrp .list>button b{font-weight:600}
+.chev{font-size:22px;color:var(--muted);padding-left:8px}
+.fld{display:grid;grid-template-columns:minmax(0,1fr) 112px 64px;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.fld:first-of-type{border-top:0}
+.fld span{font-size:15px;color:var(--ink)}.fld input{text-align:right;font-family:var(--f-num)}.fld em{font-style:normal;font-size:13px;color:var(--muted)}
+.fgrp{font-size:13px;font-weight:600;color:var(--muted);margin:10px 0 2px}
 .bf{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
 .bf button{flex:none;border-radius:999px;min-height:36px;padding:4px 14px;font-size:14px}
 .bf button.on{background:var(--chili);border-color:var(--chili);color:var(--on-chili,#fff);font-weight:600}
@@ -143,25 +149,17 @@ nav.tabs button[aria-current="page"]{color:var(--chili);font-weight:600}
     </section>
     <!-- ตั้งค่า -->
     <section id="t-set" class="wrap" style="padding:0" hidden>
-      <div class="card"><h2>ราคา (บาท)</h2>
-        <div class="g3"><label>ชามปกติ<input id="s_price" type="number" inputmode="numeric"></label><label>พิเศษ +<input id="s_extra" type="number" inputmode="numeric"></label><label>เพิ่มเนื้อ +<input id="s_addon" type="number" inputmode="numeric"></label></div></div>
-      <div class="card"><h2>กรัมต่อชาม</h2>
-        <div class="small muted">ชามปกติ</div>
-        <div class="g3"><label>สันคอ<input id="s_g_neck" type="number" inputmode="numeric"></label><label>สามชั้น<input id="s_g_belly" type="number" inputmode="numeric"></label><label>ตับ<input id="s_g_liver" type="number" inputmode="numeric"></label></div>
-        <div class="small muted">เมื่อกดเพิ่มเนื้อ 1 ครั้ง</div>
-        <div class="g3"><label>สันคอ<input id="s_a_neck" type="number" inputmode="numeric"></label><label>สามชั้น<input id="s_a_belly" type="number" inputmode="numeric"></label><label>ตับ<input id="s_a_liver" type="number" inputmode="numeric"></label></div></div>
-      <div class="card"><h2>ต้นทุน</h2>
-        <div class="small muted">ราคาหมู (บาท/กก.)</div>
-        <div class="g3"><label>สันคอ<input id="s_k_neck" type="number" inputmode="numeric"></label><label>สามชั้น<input id="s_k_belly" type="number" inputmode="numeric"></label><label>ตับ<input id="s_k_liver" type="number" inputmode="numeric"></label></div>
-        <label>ต้นทุนอื่นต่อชาม (ชาม ฝา ผัก ซุป ฯลฯ)<input id="s_other" type="number" inputmode="numeric"></label>
-        <div class="small muted">ค่าที่และค่าแรงต่อวันขาย</div>
-        <div class="g3" style="grid-template-columns:repeat(4,minmax(0,1fr))"><label>ที่ พฤหัส<input id="s_rent_thu" type="number" inputmode="numeric"></label><label>ที่ อาทิตย์<input id="s_rent_sun" type="number" inputmode="numeric"></label><label>ที่ วันอื่น<input id="s_rent_other" type="number" inputmode="numeric"></label><label>ค่าแรง<input id="s_wage" type="number" inputmode="numeric"></label></div></div>
-      <div class="card"><h2>ร้าน</h2><label>บัตรคิว (ใบ)<input id="s_cards" type="number" inputmode="numeric"></label></div>
-      <div class="card"><div class="row"><h2>รายการวัตถุดิบ</h2><button id="itemAdd" style="min-height:40px">+ เพิ่ม</button></div><p class="small muted" style="margin:0">พนักงานค้นหาด้วยรหัสหรือชื่อตอนรับเข้า/ส่งออก แก้แล้วเครื่องร้านได้รายการใหม่ตอนล็อกอินหรือเปิดแอปครั้งถัดไป</p><div id="itemsBox" class="list"></div></div>
-      <button class="primary" id="saveSet">บันทึกการตั้งค่า</button>
-      <p class="small" id="setMsg" style="margin:0" aria-live="polite"></p>
-      <p class="small muted" style="margin:0">เครื่องร้านได้ค่าใหม่ภายใน 1 นาทีเมื่อมีเน็ต บิลที่ขายไปแล้วใช้ราคาเดิม</p>
-      <button id="out">ออกจากระบบ</button>
+      <div class="card setgrp"><div class="sethead">การขาย</div><div class="list">
+        <button data-sec="menu"><span><b>เมนูและราคา</b><span class="small muted" id="sum_menu"></span></span><span class="chev">›</span></button>
+        <button data-sec="recipe"><span><b>สูตรตัก</b><span class="small muted" id="sum_recipe"></span></span><span class="chev">›</span></button></div></div>
+      <div class="card setgrp"><div class="sethead">ต้นทุน</div><div class="list">
+        <button data-sec="cost"><span><b>ต้นทุนวัตถุดิบ</b><span class="small muted" id="sum_cost"></span></span><span class="chev">›</span></button>
+        <button data-sec="fixed"><span><b>ค่าที่และค่าแรง</b><span class="small muted" id="sum_fixed"></span></span><span class="chev">›</span></button>
+        <button data-sec="items"><span><b>รายการวัตถุดิบ</b><span class="small muted" id="sum_items"></span></span><span class="chev">›</span></button></div></div>
+      <div class="card setgrp"><div class="sethead">ร้านและบัญชี</div><div class="list">
+        <button data-sec="shop"><span><b>บัตรคิว</b><span class="small muted" id="sum_shop"></span></span><span class="chev">›</span></button>
+        <button data-sec="account"><span><b>บัญชีเจ้าของ</b><span class="small muted" id="sum_account"></span></span><span class="chev">›</span></button></div></div>
+      <p class="small muted" style="margin:0">ค่าที่บันทึกแล้ว เครื่องร้านได้ภายใน 1 นาทีเมื่อมีเน็ต บิลที่ขายไปแล้วใช้ค่าเดิม</p>
     </section>
   </div>
 </div>
@@ -286,7 +284,7 @@ async function refresh(){if(!P.from)return;$('live').textContent='กำลั�
     DATA={R:cur,C:calc(cur),PC:calc(prev),ST:stk};render();
     $('live').textContent='อัปเดตสด · '+hm(Date.now());$('live').className='pill ok'}
   catch(e){$('live').textContent='โหลดไม่สำเร็จ';$('live').className='pill warn'}}
-function render(){if(tab==='set')drawItems();if(tab==='sum')renderSum();else if(tab==='bills')renderBills();else if(tab==='cash')renderCash();else if(tab==='stock')loadStock();else if(tab==='set')fillSettings()}
+function render(){if(tab==='sum')renderSum();else if(tab==='bills')renderBills();else if(tab==='cash')renderCash();else if(tab==='stock')loadStock();else if(tab==='set')fillSettings()}
 
 /* ---------- ภาพรวม ---------- */
 const KPIS=[['rev','ยอดขาย (บาท)',T=>T.rev],['bowls','ชามที่ขาย',T=>T.bowls],['profit','กำไรสุทธิ',T=>T.profit],['bills','จำนวนบิล',T=>T.bills]];
@@ -423,11 +421,8 @@ $('ctCheck').onclick=()=>{const rows=[];let lossG=0,lossB=0,lines='';
     MEATS.forEach(([k])=>$('ct_'+k).value='');ctRows=null;$('ctPreview').innerHTML='<p class="small good" style="margin:0">ปรับสต็อกแล้ว</p>';loadStock()}};
 
 /* ---------- ตั้งค่า ---------- */
-const SETF={s_price:['price'],s_extra:['extra'],s_addon:['addon'],s_g_neck:['grams','neck'],s_g_belly:['grams','belly'],s_g_liver:['grams','liver'],
-  s_a_neck:['addG','neck'],s_a_belly:['addG','belly'],s_a_liver:['addG','liver'],s_k_neck:['kg','neck'],s_k_belly:['kg','belly'],s_k_liver:['kg','liver'],s_other:['other'],s_cards:['cards'],
-  s_rent_thu:['rentThu'],s_rent_sun:['rentSun'],s_rent_other:['rentOther'],s_wage:['wage']};
 let ITEMS=[];
-async function loadItems(){try{const {data,error}=await SB.from('items').select('*').order('code');if(!error)ITEMS=data||[]}catch(e){}if(tab==='set')drawItems()}
+async function loadItems(){try{const {data,error}=await SB.from('items').select('*').order('code');if(!error)ITEMS=data||[]}catch(e){}drawItems();if(tab==='set')fillSettings()}
 const itemOf=m=>ITEMS.find(i=>i.id===m.item_id);
 const moveName=m=>m.cut?'หมู'+(MEATS.find(x=>x[0]===m.cut)||[,''])[1]:(itemOf(m)||{}).name||'วัตถุดิบ';
 const moveQty=m=>m.qty!=null?Number(m.qty):m.grams!=null?m.grams/1000:0,moveUnit=m=>m.unit||(itemOf(m)||{}).unit||'กก.';
@@ -438,7 +433,7 @@ function itemSheet(it){const isNew=!it;it=it||{code:'',name:'',unit:'กก.',co
     <div class="g3" style="grid-template-columns:1fr 2fr"><label>รหัส<input id="it_code" value="${esc(it.code)}" placeholder="V01" autocapitalize="characters"></label><label>ชื่อ<input id="it_name" value="${esc(it.name)}" placeholder="ผักกาดขาว"></label></div>
     <div class="g3" style="grid-template-columns:1fr 1fr"><label>หน่วย<input id="it_unit" value="${esc(it.unit)}" list="unitList" placeholder="กก."></label><label>ราคาต่อหน่วย (บาท)<input id="it_cost" type="number" inputmode="decimal" value="${it.cost_per_unit??''}"></label></div>
     <datalist id="unitList"><option>กก.</option><option>กรัม</option><option>ถุง</option><option>แพ็ก</option><option>กำ</option><option>ขวด</option><option>ชิ้น</option></datalist>
-    ${it.cut?'<p class="small muted" style="margin:0">หมูรายการนี้ผูกกับสูตรตักในรายงานต้นทุน หน่วยต้องเป็น กก. ราคาที่ใช้คิดต้นทุนตามสูตรตั้งที่การ์ดต้นทุนด้านบน</p>':''}
+    ${it.cut?'<p class="small muted" style="margin:0">หมูรายการนี้ผูกกับสูตรตัก หน่วยต้องเป็น กก. ราคาที่แก้ตรงนี้จะอัปเดตต้นทุนวัตถุดิบในรายงานด้วย</p>':''}
     ${isNew?'':`<label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input id="it_active" type="checkbox" style="width:22px;min-height:22px" ${it.active!==false?'checked':''}> ใช้งานอยู่ (ไม่ติ๊ก = ซ่อนจากหน้าพนักงาน)</label>`}
     <p class="small bad" id="itErr" style="margin:0"></p><button class="primary" id="itSave">บันทึก</button></div>`);
   $('itSave').onclick=async()=>{const code=$('it_code').value.trim().toUpperCase(),name=$('it_name').value.trim(),unit=$('it_unit').value.trim(),cv=$('it_cost').value,cost=cv===''?null:Number(cv);
@@ -448,17 +443,47 @@ function itemSheet(it){const isNew=!it;it=it||{code:'',name:'',unit:'กก.',co
     if(it.cut&&unit!=='กก.'){$('itErr').textContent='หมูที่ผูกกับสูตรตักต้องใช้หน่วย กก.';return}
     const row={code,name,unit,cost_per_unit:cost,active:isNew?true:$('it_active').checked};
     const {error}=isNew?await SB.from('items').insert(row):await SB.from('items').update(row).eq('id',it.id);
-    if(error){$('itErr').textContent='บันทึกไม่สำเร็จ: '+error.message;return}closeSheet();loadItems()}}
-function fillSettings(){Object.entries(SETF).forEach(([id,p])=>{const el=$(id);if(document.activeElement===el)return;const v=p.length>1?(S[p[0]]||{})[p[1]]:S[p[0]];if(v!=null)el.value=v})}
-$('saveSet').onclick=async()=>{const msg=$('setMsg');const next=JSON.parse(JSON.stringify(S));let bad='';
-  Object.entries(SETF).forEach(([id,p])=>{const raw=$(id).value,n=Number(raw);if(raw===''||!(n>=0)){bad=bad||$(id).parentElement.firstChild.textContent.trim();return}if(p.length>1){next[p[0]]=next[p[0]]||{};next[p[0]][p[1]]=n}else next[p[0]]=n});
-  if(bad){msg.className='small bad';msg.textContent='กรอกให้ครบเป็นตัวเลข (ช่อง '+bad+')';return}
-  if(next.cards<1){msg.className='small bad';msg.textContent='บัตรคิวต้องมีอย่างน้อย 1 ใบ';return}
-  msg.className='small muted';msg.textContent='กำลังบันทึก…';
-  const {data:cur}=await SB.from('settings').select('data').eq('id',1).maybeSingle();
-  const {error}=await SB.from('settings').upsert({id:1,data:Object.assign({},(cur&&cur.data)||{},next)});
-  if(error){msg.className='small bad';msg.textContent='บันทึกไม่สำเร็จ: '+error.message;return}
-  S=next;msg.className='small good';msg.textContent='บันทึกแล้ว'};
+    if(error){$('itErr').textContent='บันทึกไม่สำเร็จ: '+error.message;return}
+    if(it.cut&&cost!=null&&cost!==S.kg[it.cut]){const next=JSON.parse(JSON.stringify(S));next.kg[it.cut]=cost;const {data:cur}=await SB.from('settings').select('data').eq('id',1).maybeSingle();await SB.from('settings').upsert({id:1,data:Object.assign({},(cur&&cur.data)||{},next)});S=next}
+    await loadItems();itemsSheet();fillSettings()}}
+/* ---------- ตั้งค่า: แต่ละหมวดเปิดเป็นแผ่นแยก มีปุ่มบันทึกของตัวเอง ---------- */
+const F=(id,label,unit,path)=>({id,label,unit,path});
+const SECS={
+  menu:{t:'เมนูและราคา',g:[['',[F('s_price','ชามปกติ','บาท',['price']),F('s_extra','สั่งพิเศษ เพิ่ม','บาท',['extra']),F('s_addon','เพิ่มเนื้อ 1 ครั้ง เพิ่ม','บาท',['addon'])]]]},
+  recipe:{t:'สูตรตัก',g:[['ชามปกติ',[F('s_g_neck','สันคอ','กรัม',['grams','neck']),F('s_g_belly','สามชั้น','กรัม',['grams','belly']),F('s_g_liver','ตับ','กรัม',['grams','liver'])]],
+    ['เมื่อกดเพิ่มเนื้อ 1 ครั้ง',[F('s_a_neck','สันคอ','กรัม',['addG','neck']),F('s_a_belly','สามชั้น','กรัม',['addG','belly']),F('s_a_liver','ตับ','กรัม',['addG','liver'])]]],note:'ใช้คำนวณว่าแต่ละชามใช้หมูเท่าไร และต้นทุนตามสูตรในรายงาน'},
+  cost:{t:'ต้นทุนวัตถุดิบ',g:[['ราคาหมูต่อกิโล',[F('s_k_neck','สันคอ','บาท/กก.',['kg','neck']),F('s_k_belly','สามชั้น','บาท/กก.',['kg','belly']),F('s_k_liver','ตับ','บาท/กก.',['kg','liver'])]],
+    ['วัตถุดิบอื่น',[F('s_other','ชาม ฝา ผัก ซุป ฯลฯ','บาท/ชาม',['other'])]]],note:'ราคาหมูตรงนี้ใช้คิดต้นทุนตามสูตรในรายงาน และอัปเดตราคา P01–P03 ในรายการวัตถุดิบให้ตรงกัน'},
+  fixed:{t:'ค่าที่และค่าแรง',g:[['ค่าที่ต่อวันขาย',[F('s_rent_thu','วันพฤหัส','บาท',['rentThu']),F('s_rent_sun','วันอาทิตย์','บาท',['rentSun']),F('s_rent_other','วันอื่น','บาท',['rentOther'])]],
+    ['ค่าแรงต่อวันขาย',[F('s_wage','ค่าแรง','บาท',['wage'])]]],note:'ยังไม่ได้จ่ายจริงก็ได้ ใช้คิดกำไรสุทธิในรายงาน'},
+  shop:{t:'บัตรคิว',g:[['',[F('s_cards','จำนวนบัตรคิวที่ร้านมี','ใบ',['cards'])]]],note:'แอปพนักงานจะวนเลขบัตรตามจำนวนนี้'}};
+const getP=p=>p.length>1?(S[p[0]]||{})[p[1]]:S[p[0]];
+function fillSettings(){const t=(id,v)=>{const e=$(id);if(e)e.textContent=v};
+  t('sum_menu',`${S.price} บาท · พิเศษ +${S.extra} · เพิ่มเนื้อ +${S.addon}`);t('sum_recipe',`ชาม ${S.grams.neck}/${S.grams.belly}/${S.grams.liver} ก. · เพิ่ม ${S.addG.neck}/${S.addG.belly}/${S.addG.liver} ก.`);
+  t('sum_cost',`หมู ${S.kg.neck}/${S.kg.belly}/${S.kg.liver} บาท/กก. · อื่น ${S.other} บาท/ชาม`);t('sum_fixed',`ที่ พฤ ${S.rentThu??0} · อา ${S.rentSun??0} · อื่น ${S.rentOther??0} · ค่าแรง ${S.wage??0} บาท`);
+  t('sum_items',`${ITEMS.filter(i=>i.active!==false).length} รายการใช้งาน${ITEMS.some(i=>i.active===false)?' · ปิดใช้ '+ITEMS.filter(i=>i.active===false).length:''}`);t('sum_shop',`${S.cards} ใบ`);t('sum_account',DEMO?'ข้อมูลทดลอง':'ออกจากระบบ')}
+function secSheet(k){if(k==='items')return itemsSheet();if(k==='account')return accountSheet();const sec=SECS[k];
+  openSheet(`<div style="display:flex;flex-direction:column;gap:4px"><div class="row"><h2 style="font-size:18px">${sec.t}</h2><button data-close style="min-height:36px;padding:4px 12px">ปิด</button></div>
+    ${sec.g.map(([gt,fs])=>`${gt?`<div class="fgrp">${gt}</div>`:''}${fs.map(f=>`<label class="fld" for="${f.id}"><span>${f.label}</span><input id="${f.id}" type="number" inputmode="decimal" min="0" value="${getP(f.path)??''}"><em>${f.unit}</em></label>`).join('')}`).join('')}
+    ${sec.note?`<p class="small muted" style="margin:8px 0 0">${sec.note}</p>`:''}<p class="small bad" id="secErr" style="margin:4px 0 0"></p>
+    <button class="primary" id="secSave" style="margin-top:6px">บันทึก</button></div>`);
+  $('secSave').onclick=async()=>{const next=JSON.parse(JSON.stringify(S)),err=$('secErr');let bad='';
+    sec.g.forEach(([,fs])=>fs.forEach(f=>{const raw=$(f.id).value,n=Number(raw);if(raw===''||!(n>=0)){bad=bad||f.label;return}if(f.path.length>1){next[f.path[0]]=next[f.path[0]]||{};next[f.path[0]][f.path[1]]=n}else next[f.path[0]]=n}));
+    if(bad){err.textContent='ใส่ตัวเลขให้ครบ (ช่อง '+bad+')';return}if(k==='shop'&&next.cards<1){err.textContent='ต้องมีบัตรคิวอย่างน้อย 1 ใบ';return}
+    err.className='small muted';err.textContent='กำลังบันทึก…';
+    const {data:cur}=await SB.from('settings').select('data').eq('id',1).maybeSingle();const {error}=await SB.from('settings').upsert({id:1,data:Object.assign({},(cur&&cur.data)||{},next)});
+    if(error){err.className='small bad';err.textContent='บันทึกไม่สำเร็จ: '+error.message;return}
+    S=next;if(k==='cost')await Promise.all(ITEMS.filter(i=>i.cut).map(i=>SB.from('items').update({cost_per_unit:S.kg[i.cut]}).eq('id',i.id)));
+    closeSheet();toastOk(sec.t+' บันทึกแล้ว');if(k==='cost')loadItems();fillSettings();if(DATA)refresh()}}
+function itemsSheet(){openSheet(`<div style="display:flex;flex-direction:column;gap:8px"><div class="row"><h2 style="font-size:18px">รายการวัตถุดิบ</h2><button data-close style="min-height:36px;padding:4px 12px">ปิด</button></div>
+    <button class="primary" id="itemAdd">+ เพิ่มวัตถุดิบ</button><div id="itemsBox" class="list"></div>
+    <p class="small muted" style="margin:0">พนักงานค้นหาด้วยรหัสหรือชื่อตอนรับเข้า/ส่งออก เครื่องร้านได้รายการใหม่เมื่อเปิดแอปครั้งถัดไป · ป้าย "สูตรตัก" = หมูที่ใช้คิดต้นทุนตามสูตร</p></div>`);
+  $('itemAdd').onclick=()=>itemSheet(null);drawItems()}
+function accountSheet(){openSheet(`<div style="display:flex;flex-direction:column;gap:10px"><div class="row"><h2 style="font-size:18px">บัญชีเจ้าของ</h2><button data-close style="min-height:36px;padding:4px 12px">ปิด</button></div>
+    <p class="muted" style="margin:0">${DEMO?'หน้านี้เป็นข้อมูลทดลอง ไม่ได้ล็อกอิน':'ออกจากระบบแล้ว ต้องล็อกอินใหม่ถึงจะดูรายงานได้'}</p>${DEMO?'':'<button id="outBtn" style="border-color:var(--chili);color:var(--chili)">ออกจากระบบ</button>'}</div>`);
+  if(!DEMO)$('outBtn').onclick=async()=>{await SB.auth.signOut();location.reload()}}
+function toastOk(t){const m=$('live');if(!m)return;const o=[m.textContent,m.className];m.textContent=t;m.className='pill ok';setTimeout(()=>{m.textContent=o[0];m.className=o[1]},2500)}
+document.querySelectorAll('#t-set [data-sec]').forEach(b=>b.onclick=()=>secSheet(b.dataset.sec));
 
 /* ---------- มาตรฐานตาม "มาตรฐานรายงานและข้อมูล แจ่วฮ้อน" ---------- */
 const pad2=n=>String(n).padStart(2,'0');
@@ -644,12 +669,11 @@ $('cGo').onclick=()=>{if($('cFrom').value&&$('cTo').value)setPreset('custom')};
 function reload(){clearTimeout(timer);timer=setTimeout(()=>{refresh();if(tab==='stock')loadStock()},400)}
 function subscribe(){if(channel)return;channel=SB.channel('owner-live');['orders','days','paid_outs','stock_moves'].forEach(t=>channel.on('postgres_changes',{event:'*',schema:'public',table:t},reload));
   channel.subscribe(st=>{if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){$('live').textContent='ดึงข้อมูลทุก 30 วินาที';$('live').className='pill warn'}})}
-$('itemAdd').onclick=()=>itemSheet(null);
 async function showApp(){loadItems();if(DEMO&&!$('demoBar')){document.querySelector('header').insertAdjacentHTML('afterend','<div id="demoBar" class="card" style="background:var(--warn-soft);color:var(--warn);border-color:transparent;padding:10px 14px"><b>ข้อมูลทดลอง</b><span class="small">ตัวเลขปลอมตั้งแต่ 1 ม.ค. ปีที่แล้ว (ขายพฤหัส/อาทิตย์ มีหน้าฝน เทศกาล ค่าแก๊ส การนับสต็อก) ไม่ใช่ยอดจริง แก้ไขอะไรก็ไม่บันทึก</span></div>')}$('loginForm').hidden=true;$('app').hidden=false;$('tabs').hidden=false;setPreset('today');subscribe();setInterval(()=>{if(!document.hidden)refresh()},30000)}
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('err').textContent='กำลังล็อกอิน…';
   const {error}=await SB.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});
   if(error){$('err').textContent=error.message==='Invalid login credentials'?'อีเมลหรือรหัสผ่านไม่ถูกต้อง':'ล็อกอินไม่สำเร็จ: '+error.message;return}
   $('err').textContent='';showApp()});
-$('out').onclick=async()=>{await SB.auth.signOut();location.reload()};
+
 (async()=>{const {data}=await SB.auth.getSession();if(data.session)showApp();else{$('loginForm').hidden=false;$('live').textContent='ยังไม่ล็อกอิน';$('live').className='pill warn'}})();
 </script></body></html>
