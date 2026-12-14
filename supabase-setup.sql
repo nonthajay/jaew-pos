@@ -146,3 +146,24 @@ alter table public.stock_moves add column if not exists qty numeric(12,3);
 alter table public.stock_moves add column if not exists unit text;
 alter table public.stock_moves alter column cut drop not null;
 alter table public.stock_moves alter column grams drop not null;
+create or replace function public.is_owner() returns boolean
+language sql stable as $$ select coalesce(auth.jwt()->'app_metadata'->>'role','') = 'owner' $$;
+
+drop policy if exists "days read" on public.days;
+create policy "days read" on public.days for select to authenticated
+  using (public.is_owner() or opened_at > now() - interval '2 days');
+drop policy if exists "orders read" on public.orders;
+create policy "orders read" on public.orders for select to authenticated
+  using (public.is_owner() or created_at > now() - interval '2 days');
+drop policy if exists "paid_outs read" on public.paid_outs;
+create policy "paid_outs read" on public.paid_outs for select to authenticated
+  using (public.is_owner() or created_at > now() - interval '2 days');
+drop policy if exists "stock_moves read" on public.stock_moves;
+create policy "stock_moves read" on public.stock_moves for select to authenticated
+  using (public.is_owner() or created_at > now() - interval '2 days');
+
+drop policy if exists "items insert" on public.items;
+drop policy if exists "items update" on public.items;
+create policy "items insert" on public.items for insert to authenticated with check (public.is_owner());
+create policy "items update" on public.items for update to authenticated using (public.is_owner()) with check (public.is_owner());
+

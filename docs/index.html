@@ -272,7 +272,7 @@ function newId(){if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();
 function ensureIds(d){if(!isUuid(d.id)){d.id=newId();d._s=false}d.orders.forEach(o=>{if(!isUuid(o.id)){o.id=newId();o._s=false}});(d.paidOuts||[]).forEach(p=>{if(!isUuid(p.id)){p.id=newId();p._s=false}})}
 
 /* ---------- sync กับ Supabase (บันทึกในเครื่องก่อนเสมอ แล้วส่งขึ้นเมื่อมีเน็ต) ---------- */
-const SB=(window.supabase&&window.JAEW_SUPABASE)?window.supabase.createClient(JAEW_SUPABASE.url,JAEW_SUPABASE.publishableKey,{auth:{persistSession:true,autoRefreshToken:true}}):null;
+const SB=(window.supabase&&window.JAEW_SUPABASE)?window.supabase.createClient(JAEW_SUPABASE.url,JAEW_SUPABASE.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'jaew-staff-auth'}}):null;
 let session=null,syncing=false,syncErr='',flushTimer=null;
 const DEMO=!window.JAEW_SUPABASE&&!/github\.io$/.test(location.hostname);
 const DEMO_KEY='jaew-pos-demo-session';
