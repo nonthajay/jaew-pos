@@ -571,7 +571,7 @@ function openDayNow(rows){if(pendingOf(D))ARCH.push(D);D=blankDay();D.open=true;
 function renderStart(){const box=document.getElementById('startDay'),main=document.getElementById('sellMain');const need=!D.open||!!D.closed;
   box.hidden=!need;main.hidden=need;if(!need){box.innerHTML='';return}
   if(D.closed){box.dataset.step='';box.innerHTML=`<div class="card stack"><h2>ปิดร้านแล้ว</h2>${closedHtml()}</div>`;return}
-  if(box.dataset.step===String(startStep)&&box.firstChild)return;box.dataset.step=startStep;
+  const stKey=startStep+'|'+new Date().toDateString();if(box.dataset.step===stKey&&box.firstChild)return;box.dataset.step=stKey;
   if(startStep===2){box.innerHTML=`<div class="card stack">${stepsHtml(2)}
     <h2 style="font-size:20px">รับของเข้าวันนี้</h2>
     <p class="muted" style="margin:0">ชั่งหมูที่เอามาขายวันนี้ แล้วใส่น้ำหนักก่อนเริ่มขาย</p>
@@ -579,7 +579,7 @@ function renderStart(){const box=document.getElementById('startDay'),main=docume
     <button class="primary" data-act="recvStart" style="min-height:60px;font-size:18px">บันทึก แล้วเริ่มขาย</button>
     <button data-act="recvSkip">วันนี้ไม่ได้รับของ</button>
     <button class="ghost x" data-act="backFloat" style="align-self:center">‹ กลับไปแก้เงินทอน (${baht(startFloat)} บาท)</button></div>`;return}
-  box.innerHTML=`<div class="card stack"><h2 style="font-size:20px">เริ่มวันขาย</h2><p class="muted" style="margin:0">ใส่เงินทอนในกระเป๋าก่อน แล้วจึงขายได้</p>
+  box.innerHTML=`<div class="card stack"><div><div class="small muted">วันนี้</div><div style="font-family:var(--f-num);font-size:24px;line-height:1.25">${new Date().toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div></div><h2 style="font-size:20px">เริ่มวันขาย</h2><p class="muted" style="margin:0">ใส่เงินทอนในกระเป๋าก่อน แล้วจึงขายได้</p>
     <label class="f">เงินทอนในกระเป๋า (บาท ไม่เกิน 2,000)<input id="floatIn" type="number" inputmode="numeric" min="0" max="2000" placeholder="เช่น 500" value="${startFloat==null?'':startFloat}"></label>
     <div class="grid4">${[0,500,1000,2000].map(v=>`<button class="cash" data-act="setFloat" data-v="${v}">${baht(v)}</button>`).join('')}</div>
     <p class="small" id="floatErr" style="color:var(--chili);margin:0" aria-live="polite"></p>
