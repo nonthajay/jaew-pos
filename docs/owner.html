@@ -11,7 +11,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5;padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) calc(84px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
-header{display:flex;justify-content:space-between;align-items:center;padding-block:14px 2px}
+header{display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;align-items:center;padding-block:14px 2px}
 h1{font-family:var(--f-num);font-weight:500;font-size:20px;margin:0}
 h2{font-size:15px;font-weight:600;margin:0}
 .num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
@@ -122,7 +122,7 @@ nav.tabs button[aria-current="page"]{color:var(--chili);font-weight:600}
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 </head>
 <body><div class="wrap">
-  <header><h1>แจ่วฮ้อน · เจ้าของ</h1><span class="pill" id="live">กำลังเชื่อมต่อ</span></header>
+  <header><h1>แจ่วฮ้อน · เจ้าของ</h1><span style="display:flex;gap:6px;align-items:center"><a class="pill" id="modeBtn" href="?demo" style="text-decoration:none;color:var(--ink);border:1px solid var(--line);background:transparent">ข้อมูลทดลอง</a><span class="pill" id="live">กำลังเชื่อมต่อ</span></span></header>
 
   <form class="card" id="loginForm" hidden>
     <h2>ล็อกอินเจ้าของร้าน</h2>
@@ -188,6 +188,7 @@ nav.tabs button[aria-current="page"]{color:var(--chili);font-weight:600}
 const $=id=>document.getElementById(id);
 /* ---------- โหมดทดลอง: เปิดด้วย owner.html?demo  สร้างข้อมูลปลอมย้อนหลัง ~2 เดือนในเครื่อง ไม่แตะฐานข้อมูลจริง ---------- */
 const DEMO=new URLSearchParams(location.search).has('demo');
+{const m=document.getElementById('modeBtn');if(m&&DEMO){m.href='owner.html';m.textContent='ข้อมูลจริง'}}
 const DEMO_ITEMS=[{id:'i-p01',code:'P01',name:'หมูสันคอ',unit:'กก.',cost_per_unit:181,cut:'neck',active:true},{id:'i-p02',code:'P02',name:'หมูสามชั้น',unit:'กก.',cost_per_unit:185,cut:'belly',active:true},{id:'i-p03',code:'P03',name:'หมูตับ',unit:'กก.',cost_per_unit:116,cut:'liver',active:true},
   {id:'i-v01',code:'V01',name:'ผักกาดขาว',unit:'กก.',cost_per_unit:25,active:true},{id:'i-v02',code:'V02',name:'ผักบุ้ง',unit:'กำ',cost_per_unit:10,active:true},{id:'i-v03',code:'V03',name:'ใบโหระพา',unit:'กำ',cost_per_unit:10,active:true},
   {id:'i-s01',code:'S01',name:'หัวเชื้อแจ่วฮ้อน',unit:'ถุง',cost_per_unit:120,active:true},{id:'i-c01',code:'C01',name:'ถ้วยกระดาษพร้อมฝา',unit:'แพ็ก',cost_per_unit:95,active:true},{id:'i-c02',code:'C02',name:'ช้อนพลาสติก',unit:'แพ็ก',cost_per_unit:35,active:false}];
@@ -734,7 +735,7 @@ $('cGo').onclick=()=>{if($('cFrom').value&&$('cTo').value)setPreset('custom')};
 function reload(){clearTimeout(timer);timer=setTimeout(()=>{refresh();if(tab==='stock')loadStock()},400)}
 function subscribe(){if(channel)return;channel=SB.channel('owner-live');['orders','days','paid_outs','stock_moves'].forEach(t=>channel.on('postgres_changes',{event:'*',schema:'public',table:t},reload));
   channel.subscribe(st=>{if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){$('live').textContent='ดึงข้อมูลทุก 30 วินาที';$('live').className='pill warn'}})}
-async function showApp(){loadItems();if(DEMO&&!$('demoBar')){document.querySelector('header').insertAdjacentHTML('afterend','<div id="demoBar" class="card" style="background:var(--warn-soft);color:var(--warn);border-color:transparent;padding:10px 14px"><b>ข้อมูลทดลอง</b><span class="small">ตัวเลขปลอมตั้งแต่ 1 ม.ค. ปีที่แล้ว (ขายพฤหัส/เสาร์/อาทิตย์ มีหน้าฝน เทศกาล ค่าแก๊ส การนับสต็อก) ไม่ใช่ยอดจริง แก้ไขอะไรก็ไม่บันทึก</span></div>')}$('loginForm').hidden=true;$('app').hidden=false;$('tabs').hidden=false;setPreset('today');subscribe();setInterval(()=>{if(!document.hidden)refresh()},30000)}
+async function showApp(){loadItems();if(DEMO&&!$('demoBar')){document.querySelector('header').insertAdjacentHTML('afterend','<div id="demoBar" class="card" style="background:var(--warn-soft);color:var(--warn);border-color:transparent;padding:10px 14px"><b>ข้อมูลทดลอง</b><span class="small">ตัวเลขปลอมตั้งแต่ 1 ม.ค. ปีที่แล้ว (ขายพฤหัส/เสาร์/อาทิตย์ มีหน้าฝน เทศกาล ค่าแก๊ส การนับสต็อก) ไม่ใช่ยอดจริง แก้ไขอะไรก็ไม่บันทึก</span></div>')}$('loginForm').hidden=true;$('app').hidden=false;$('tabs').hidden=false;setPreset(DEMO?'month':'today');subscribe();setInterval(()=>{if(!document.hidden)refresh()},30000)}
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('err').textContent='กำลังล็อกอิน…';
   const {data,error}=await SB.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});
   if(error){$('err').textContent=error.message==='Invalid login credentials'?'อีเมลหรือรหัสผ่านไม่ถูกต้อง':'ล็อกอินไม่สำเร็จ: '+error.message;return}
