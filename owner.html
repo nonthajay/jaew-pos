@@ -296,12 +296,29 @@ function chartSvg(rows,key){if(!rows.length)return '';const vals=rows.map(r=>key
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="กราฟรายวัน"><line x1="10" x2="${W-10}" y1="${zero}" y2="${zero}" stroke="var(--line)"/>`+rows.map((r,i)=>{const v=vals[i],h=Math.abs(v)/max*(neg?H/2-pad:H-pad*2),x=10+i*step+(step-bw)/2,y=v>=0?zero-h:zero;
     return `<rect x="${x}" y="${y}" width="${bw}" height="${Math.max(h,1)}" rx="4" fill="${v<0?'var(--chili)':'var(--herb)'}" opacity=".85"/><text x="${x+bw/2}" y="${v>=0?y-8:y+h+24}" text-anchor="middle" font-size="22" fill="var(--ink)" font-family="Mitr">${baht(v)}</text>`+
       (rows.length<=14?`<text x="${x+bw/2}" y="${H-8}" text-anchor="middle" font-size="20" fill="var(--muted)">${new Date(r.d.opened_at).getDate()}/${new Date(r.d.opened_at).getMonth()+1}</text>`:'')}).join('')+'</svg>'}
+/* กราฟ: ช่วงยาวรวมเป็นรายสัปดาห์/รายเดือน และซ่อนตัวเลขบนแท่งเมื่อแท่งแคบเกินจนซ้อนกัน */
+function chartCard(rows,key){const t0=+new Date(rows[0].d.opened_at),span=(+new Date(rows.at(-1).d.opened_at)-t0)/864e5,mode=rows.length<=16?'day':span>100?'month':'week',g=[],idx={};
+  rows.forEach(r=>{const o=new Date(r.d.opened_at),d=new Date(o);d.setHours(0,0,0,0);if(mode==='week')d.setDate(d.getDate()-(d.getDay()+6)%7);else if(mode==='month')d.setDate(1);let x=idx[+d];if(!x){x=idx[+d]={o,rev:0,bowls:0,profit:0,bills:0};g.push(x)}['rev','bowls','profit','bills'].forEach(k=>x[k]+=r[k])});
+  const word=mode==='day'?'รายวัน':mode==='week'?'รายสัปดาห์':'รายเดือน',per=mode==='day'?'วันขาย':mode==='week'?'สัปดาห์':'เดือน';
+  const vals=g.map(x=>x[key]),n=g.length,W=600,H=220,pad=40,max=Math.max(1,...vals.map(Math.abs)),neg=vals.some(v=>v<0),zero=neg?H/2:H-pad,step=(W-20)/n,bw=Math.min(56,step*0.62);
+  const showV=step>=46,fs=step>=70?22:19,fmt=v=>step>=70||Math.abs(v)<1000?baht(v):(v/1000).toFixed(Math.abs(v)>=10000?0:1)+'k',every=Math.max(1,Math.ceil(52/step));
+  const lbl=x=>mode==='month'?x.o.toLocaleDateString('th-TH',{month:'short'}):x.o.getDate()+'/'+(x.o.getMonth()+1);
+  const svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="กราฟ${word}"><line x1="10" x2="${W-10}" y1="${zero}" y2="${zero}" stroke="var(--line)"/>`+g.map((x,i)=>{const v=vals[i],h=Math.abs(v)/max*(neg?H/2-pad:H-pad*2),bx=10+i*step+(step-bw)/2,y=v>=0?zero-h:zero;
+    return `<rect x="${bx}" y="${y}" width="${bw}" height="${Math.max(h,1)}" rx="4" fill="${v<0?'var(--chili)':'var(--herb)'}" opacity=".85"/>`+(showV?`<text x="${bx+bw/2}" y="${v>=0?y-8:y+h+24}" text-anchor="middle" font-size="${fs}" fill="var(--ink)" font-family="Mitr">${fmt(v)}</text>`:'')+
+      (i%every===0?`<text x="${bx+bw/2}" y="${H-8}" text-anchor="middle" font-size="20" fill="var(--muted)">${lbl(x)}</text>`:'')}).join('')+'</svg>';
+  const avg=vals.reduce((a,b)=>a+b,0)/n;
+  return `<div class="card chart"><h2>${KPIS.find(k=>k[0]===key)[1]} ${word}</h2>${svg}${showV?'':`<p class="small muted" style="margin:0">สูงสุด ${baht(Math.max(...vals))} · เฉลี่ย ${baht(avg)} ต่อ${per}</p>`}</div>`}
+function chartSvg(rows,key){if(!rows.length)return '';const vals=rows.map(r=>key==='bowls'?r.bowls:key==='profit'?r.profit:key==='bills'?r.bills:r.rev);
+  const W=600,H=220,pad=40,max=Math.max(1,...vals.map(Math.abs)),neg=vals.some(v=>v<0),zero=neg?H/2:H-pad,bw=Math.min(56,(W-20)/rows.length*0.62),step=(W-20)/rows.length;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="กราฟรายวัน"><line x1="10" x2="${W-10}" y1="${zero}" y2="${zero}" stroke="var(--line)"/>`+rows.map((r,i)=>{const v=vals[i],h=Math.abs(v)/max*(neg?H/2-pad:H-pad*2),x=10+i*step+(step-bw)/2,y=v>=0?zero-h:zero;
+    return `<rect x="${x}" y="${y}" width="${bw}" height="${Math.max(h,1)}" rx="4" fill="${v<0?'var(--chili)':'var(--herb)'}" opacity=".85"/><text x="${x+bw/2}" y="${v>=0?y-8:y+h+24}" text-anchor="middle" font-size="22" fill="var(--ink)" font-family="Mitr">${baht(v)}</text>`+
+      (rows.length<=14?`<text x="${x+bw/2}" y="${H-8}" text-anchor="middle" font-size="20" fill="var(--muted)">${new Date(r.d.opened_at).getDate()}/${new Date(r.d.opened_at).getMonth()+1}</text>`:'')}).join('')+'</svg>'}
 function renderSum(){const {rows,T}=DATA.C,PT=DATA.PC.T,el=$('t-sum');
   if(!rows.length){el.innerHTML='<div class="card muted">ไม่มีวันขายในช่วงนี้ ลองเลือกช่วงอื่น หรือเปิดร้านในแอปขาย</div>';return}
   const open=rows.find(r=>!r.d.closed_at);const cnt={};DATA.R.orders.filter(o=>o.status!=='void').forEach(o=>o.lines.forEach(l=>tags(l.opt).forEach(t=>cnt[t]=(cnt[t]||0)+l.qty)));const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,6);
   el.innerHTML=`${open?`<div class="card" style="flex-direction:row;justify-content:space-between;align-items:center"><div><b>กำลังขาย</b><div class="small muted">เปิด ${hm(open.d.opened_at)} · ${open.bowls} ชาม · ${baht(open.rev)} บาท</div></div><span class="pill ok">เปิดร้าน</span></div>`:''}
-    <div class="kpis">${KPIS.map(([k,n,f])=>`<button class="kpi ${KPI===k?'on':''}" data-kpi="${k}"><span class="k">${n}</span><span class="v ${k==='profit'&&f(T)<0?'bad':''}">${baht(f(T))}</span>${pct(f(T),f(PT))}</button>`).join('')}</div>
-    ${rows.length>1?`<div class="card chart"><h2>${KPIS.find(x=>x[0]===KPI)[1]} รายวัน</h2>${chartSvg(rows,KPI)}</div>`:''}
+    <div class="kpis">${KPIS.map(([k,n,f])=>`<button class="kpi ${KPI===k?'on':''}" data-kpi="${k}"><span class="k">${n}</span><span class="v ${k==='profit'&&f(T)<0?'bad':''}">${baht(f(T))}</span></button>`).join('')}</div>
+    ${rows.length>1?chartCard(rows,KPI):''}
     <div class="card half"><h2>กำไรขาดทุน</h2><table>
       <tr><td>ยอดขาย <span class="small muted">(เงินสด ${baht(T.cash)} · QR ${baht(T.qr)})</span></td><td class="r num">${baht(T.rev)}</td></tr>
       <tr><td>− ต้นทุนหมู</td><td class="r num">${baht(T.meat)}</td></tr><tr><td>− ต้นทุนอื่น <span class="small muted">(${S.other}/ชาม)</span></td><td class="r num">${baht(T.other)}</td></tr>
