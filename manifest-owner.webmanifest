@@ -1,8 +1,8 @@
 {
   "id": "./owner.html",
-  "name": "แจ่วหมู เจ้าของ",
+  "name": "แจ่วฮ้อน เจ้าของ",
   "short_name": "เจ้าของ",
-  "description": "ดูยอดขายร้านแจ่วหมูแบบสด",
+  "description": "ดูยอดขายร้านแจ่วฮ้อนแบบสด",
   "lang": "th",
   "start_url": "./owner.html",
   "scope": "./",

@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style>
 </head><body>
-<title>แจ่วหมู</title>
+<title>แจ่วฮ้อน</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Mitr:wght@500&display=swap">
 <style>
@@ -154,7 +154,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px;padding-block:6
 
 <div class="wrap">
   <header>
-    <h1>แจ่วหมู</h1>
+    <h1>แจ่วฮ้อน</h1>
     <div class="row" style="flex-wrap:nowrap"><span class="pill" id="dayPill">ปิดร้าน</span><button class="syncdot" id="syncPill" aria-label="สถานะการส่งข้อมูล"></button></div>
   </header>
 
@@ -162,7 +162,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px;padding-block:6
   <section id="v-sell" class="stack">
     <div id="startDay" class="stack" hidden></div>
     <div id="sellMain" class="stack">
-    <button class="menu-btn" id="menuJaew"><b>แจ่วหมู</b><span class="num" id="menuPrice">69</span></button>
+    <button class="menu-btn" id="menuJaew"><b>แจ่วฮ้อน</b><span class="num" id="menuPrice">69</span></button>
     <div class="card" id="cartCard" hidden>
       <div class="row between"><h2>บิล</h2><button class="x ghost" id="clearCart">ล้างบิล</button></div>
       <div id="cartList"></div>
@@ -209,7 +209,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px;padding-block:6
 
 <div class="gate" id="gate" hidden>
   <form class="wrap stack" id="gateForm" style="max-width:420px">
-    <h1 style="font-family:var(--f-num);font-weight:500;font-size:28px;margin:0">แจ่วหมู</h1>
+    <h1 style="font-family:var(--f-num);font-weight:500;font-size:28px;margin:0">แจ่วฮ้อน</h1>
     <p class="muted" style="margin:0">ล็อกอินบัญชีร้านก่อนเริ่มใช้งาน ล็อกอินครั้งเดียว เครื่องนี้จะจำไว้</p>
     <label class="f">อีเมล<input id="gEmail" type="email" autocomplete="username" required></label>
     <label class="f">รหัสผ่าน<input id="gPass" type="password" autocomplete="current-password" required></label>
@@ -361,8 +361,8 @@ function renderSellQueue(){const w=waiting();document.getElementById('sellQCount
   document.getElementById('sellQueue').innerHTML=w.length?w.map(o=>`<div class="qcard"><div class="qn">${cardOf(o)}</div><div class="grow"><div class="row between" style="flex-wrap:nowrap"><span class="small muted">บิล ${o.q} · ${hhmm(o.t)}</span>${ageChip(o)}</div>${orderLines(o)}
     <button class="primary" data-serve="${o.id}" style="width:100%;margin-top:8px">ส่งแล้ว</button></div></div>`).join(''):'<p class="small muted" style="margin:0">ไม่มีคิวค้าง</p>'}
 function renderCart(){renderStart();renderSellQueue();document.getElementById('cartCard').hidden=!cart.length;const el=document.getElementById('cartList');
-  if(!cart.length){el.innerHTML='<p class="small muted" style="margin:6px 0">ยังไม่มีรายการ แตะ "แจ่วหมู" ด้านบน</p>'}
-  else el.innerHTML=cart.map((l,i)=>`<div class="line"><div class="grow"><div class="row between"><b>แจ่วหมู × ${l.qty}</b><span class="num">${baht(l.price*l.qty)}</span></div>
+  if(!cart.length){el.innerHTML='<p class="small muted" style="margin:6px 0">ยังไม่มีรายการ แตะ "แจ่วฮ้อน" ด้านบน</p>'}
+  else el.innerHTML=cart.map((l,i)=>`<div class="line"><div class="grow"><div class="row between"><b>แจ่วฮ้อน × ${l.qty}</b><span class="num">${baht(l.price*l.qty)}</span></div>
     <div>${tags(l.opt).map(t=>`<span class="tag">${t}</span>`).join('')||'<span class="tag plain">ปกติ</span>'}</div><div class="small muted">ตัก: ${gramText(l.g)}</div></div>
     <button class="x" data-rm="${i}" aria-label="ลบรายการ">ลบ</button></div>`).join('');
   const n=cart.reduce((a,l)=>a+l.qty,0),tot=cart.reduce((a,l)=>a+l.price*l.qty,0);
@@ -382,7 +382,7 @@ function optSheet(){
   cur=newOpt();drawOpt()}
 function drawOpt(){const g=grams(cur),p=unitPrice(cur);
   openSheet(`<div class="stack" style="gap:10px">
-  <div class="row between"><h2 style="font-size:18px">แจ่วหมู</h2><button class="x" data-act="close">ยกเลิก</button></div>
+  <div class="row between"><h2 style="font-size:18px">แจ่วฮ้อน</h2><button class="x" data-act="close">ยกเลิก</button></div>
   <div><div class="small muted" style="margin-bottom:6px">แตะเนื้อที่ไม่เอา</div><div class="tiles">
     ${MEATS.map(([k,n])=>`<button class="mtile" aria-pressed="${cur.meat[k]}" data-meat="${k}"><span class="ic" aria-hidden="true">${cur.meat[k]?ICON_OK:ICON_NO}</span><span class="nm">${n}</span><span class="gr">${cur.meat[k]||g[k]?g[k]+' g':'ไม่ใส่'}</span></button>`).join('')}</div>
     ${MEATS.filter(([k])=>cur.meat[k]).length===1?`<p class="hint">เหลือ${NAME[MEATS.find(([k])=>cur.meat[k])[0]]}อย่างเดียว = ${NAME[MEATS.find(([k])=>cur.meat[k])[0]]}ล้วน</p>`:''}</div>
@@ -441,7 +441,7 @@ function confirmPay(){if(!cart.length)return;const tot=cartTotal();
 /* ---------- queue ---------- */
 const cardOf=o=>o.card!=null?o.card:o.q;
 function freeCard(){const used=new Set(waiting().map(o=>o.card));for(let n=1;n<=S.cards;n++)if(!used.has(n))return n;return null}
-function orderLines(o){return o.lines.map(l=>`<div style="margin-top:6px"><b>แจ่วหมู × ${l.qty}</b> ${tags(l.opt).map(t=>`<span class="tag">${t}</span>`).join('')||'<span class="tag plain">ปกติ</span>'}<div class="small muted">ตักต่อชาม: ${gramText(l.g)}</div></div>`).join('')}
+function orderLines(o){return o.lines.map(l=>`<div style="margin-top:6px"><b>แจ่วฮ้อน × ${l.qty}</b> ${tags(l.opt).map(t=>`<span class="tag">${t}</span>`).join('')||'<span class="tag plain">ปกติ</span>'}<div class="small muted">ตักต่อชาม: ${gramText(l.g)}</div></div>`).join('')}
 function renderQueue(){keepInputs(document.getElementById('queueList'),renderQueue0)}
 function renderQueue0(){const all=D.orders.slice().reverse();document.getElementById('billCount').textContent=all.length?all.length+' บิล':'';
   const st=o=>o.status==='void'?'<b style="color:var(--chili)">ยกเลิก: '+o.voidReason+'</b>':o.status==='waiting'?'<b style="color:var(--warn)">รอตัก</b>':'ส่งแล้ว '+hhmm(o.servedAt);

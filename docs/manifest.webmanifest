@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "แจ่วหมู POS",
-  "short_name": "แจ่วหมู",
-  "description": "หน้าขายร้านแจ่วหมู",
+  "name": "แจ่วฮ้อน POS",
+  "short_name": "แจ่วฮ้อน",
+  "description": "หน้าขายร้านแจ่วฮ้อน",
   "lang": "th",
   "start_url": "./",
   "scope": "./",
