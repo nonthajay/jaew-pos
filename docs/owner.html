@@ -331,12 +331,10 @@ function slowCard(rows){if(rows.length<2)return '';const dayW={},nDays={};rows.f
   const lo=pool.reduce((a,x)=>x.v<a.v?x:a,pool[0]),hi=all.reduce((a,x)=>x.v>a.v?x:a,all[0]);
   const dayAvg=w=>byW[w]/nDays[w],best=ws.reduce((a,w)=>dayAvg(w)>dayAvg(a)?w:a,ws[0]),worst=ws.reduce((a,w)=>dayAvg(w)<dayAvg(a)?w:a,ws[0]);
   const col=v=>`background:color-mix(in srgb,var(--herb) ${Math.round(8+v/mx*80)}%,var(--surface));color:${v/mx>0.55?'var(--surface)':'var(--ink)'}`;
-  return `<div class="card"><h2>ช่วงขายดี / ขายไม่ดี</h2>
-    <p style="margin:0">ขายน้อยสุด <b>${WDN[lo.w]} ${lo.h}:00</b> · <b class="num">${lo.v.toFixed(1)}</b> ชาม/ชม. <span class="bad">(−${Math.round((1-lo.v/hi.v)*100)}% จากช่วงพีค)</span></p>
+  return `<div class="card"><h2>Prime time</h2>
     ${ws.length>1?`<p class="small muted" style="margin:0">${ws.map(w=>`${WDN[w]} ${dayAvg(w).toFixed(0)}`).join(' · ')} ชาม/วัน</p>`:''}
     <div style="overflow-x:auto"><table style="min-width:${80+hs.length*44}px;border-collapse:separate;border-spacing:3px;font-size:13px"><tr><th style="border:0"></th>${hs.map(h=>`<th class="r" style="border:0;text-align:center;font-weight:400;color:var(--muted)">${h}:00</th>`).join('')}</tr>
-    ${ws.map(w=>`<tr><td style="border:0;white-space:nowrap">${WDN[w]}</td>${hs.map(h=>{const v=avg(w,h);return `<td class="num" style="border:0;text-align:center;border-radius:6px;padding:8px 2px;${col(v)}${w===lo.w&&h===lo.h?';outline:2px solid var(--chili)':''}">${v?v.toFixed(1):'–'}</td>`}).join('')}</tr>`).join('')}</table></div>
-    <p class="small muted" style="margin:0">ชามเฉลี่ยต่อชั่วโมง · กรอบแดง = ขายน้อยสุด</p></div>`}
+    ${ws.map(w=>`<tr><td style="border:0;white-space:nowrap">${WDN[w]}</td>${hs.map(h=>{const v=avg(w,h);return `<td class="num" style="border:0;text-align:center;border-radius:6px;padding:8px 2px;${col(v)}${w===lo.w&&h===lo.h?';outline:2px solid var(--chili)':''}">${v?v.toFixed(1):'–'}</td>`}).join('')}</tr>`).join('')}</table></div></div>`}
 function renderSum(){const {rows,T}=DATA.C,PT=DATA.PC.T,el=$('t-sum');
   if(!rows.length){el.innerHTML='<div class="card muted">ไม่มีวันขายในช่วงนี้ ลองเลือกช่วงอื่น หรือเปิดร้านในแอปขาย</div>';return}
   const open=rows.find(r=>!r.d.closed_at);const cnt={};DATA.R.orders.filter(o=>o.status!=='void').forEach(o=>o.lines.forEach(l=>tags(l.opt).forEach(t=>cnt[t]=(cnt[t]||0)+l.qty)));const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,6);
