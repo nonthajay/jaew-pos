@@ -311,7 +311,11 @@ function loginSheet(){
     const {error}=await SB.auth.signInWithPassword({email:document.getElementById('liEmail').value.trim(),password:document.getElementById('liPass').value});
     if(error){err.textContent=error.message==='Invalid login credentials'?'อีเมลหรือรหัสผ่านไม่ถูกต้อง':'ล็อกอินไม่สำเร็จ: '+error.message;return}
     closeSheet()})}
-async function onSignedIn(){if(D.sample){D=blankDay();cart=[];saveLocal();render()}await pullSettings();pullItems();flush()}
+async function onSignedIn(){if(D.sample){D=blankDay();cart=[];saveLocal();render()}await pullSettings();pullItems();await dropDeleted();flush()}
+/* วันที่เจ้าของลบในระบบแล้ว: ล้างออกจากเครื่องด้วย */
+async function dropDeleted(){if(DEMO||!SB)return;try{const ids=[D,...ARCH].filter(d=>d._s&&!d.sample&&isUuid(d.id)).map(d=>d.id);if(!ids.length)return;
+  const {data,error}=await SB.from('days').select('id').in('id',ids);if(error||!data)return;const have=new Set(data.map(r=>r.id));
+  ARCH=ARCH.filter(d=>!d._s||have.has(d.id));if(D._s&&!have.has(D.id)){D=blankDay();cart=[];startStep=1;startFloat=null;show('sell')}saveLocal();render()}catch(e){}}
 function updateGate(){const g=document.getElementById('gate');const need=(!!SB||DEMO)&&!session;g.hidden=!need;
   if(need){document.getElementById('gNet').textContent=DEMO?'หน้าทดลอง ไม่ได้ต่อระบบจริง ไม่ต้องใส่รหัสผ่าน กดล็อกอินได้เลย':navigator.onLine?'':'ตอนนี้ไม่มีเน็ต ต่อเน็ตก่อนล็อกอินครั้งแรก';closeSheet()}}
 async function initAuth(){

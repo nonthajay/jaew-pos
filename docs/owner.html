@@ -194,10 +194,10 @@ function demoData(){const DM=[['neck'],['belly'],['liver']];let seed=20261214;co
   const id=()=>'x'+Math.floor(rnd()*1e12).toString(36)+Math.floor(rnd()*1e12).toString(36);
   const G={neck:40,belly:25,liver:21},AG={neck:20,belly:20,liver:30},days=[],orders=[],pos=[],moves=[],carry={neck:0,belly:0,liver:0},sys={neck:0,belly:0,liver:0},monthSeen={},gasSeen={};let cupLeft=0,jaewLeft=0;
   const now=new Date(),start=new Date(now.getFullYear()-1,0,1),end=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1);
-  for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){const w=d.getDay();if(w!==4&&w!==0)continue;
+  for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){const w=d.getDay();if(w!==4&&w!==6&&w!==0)continue;
     const open=new Date(d);open.setHours(16,ri(0,40),0,0);const dayId=id(),wk=Math.floor((d-start)/(7*864e5));
     /* ฤดูกาล: หน้าฝน มิ.ย.–ต.ค. คนเดินน้อยลง, ธ.ค.–ม.ค. เทศกาลคนเยอะ */const mo=d.getMonth(),season=mo>=5&&mo<=9?0.85:mo===11||mo===0?1.1:1,rain=mo>=5&&mo<=9&&rnd()<0.2?0.6:1;
-    const n=Math.max(15,Math.round(((w===0?40:30)+wk*0.15+ri(-7,7))*season*rain));
+    const n=Math.max(15,Math.round(((w===0?40:w===6?36:30)+wk*0.15+ri(-7,7))*season*rain));
     if(d.getDate()<=7&&!monthSeen[mo+'-'+d.getFullYear()]){monthSeen[mo+'-'+d.getFullYear()]=1;DM.forEach(([k])=>{/* นับจริงต้นเดือน: ปรับระบบให้ตรงกับหมูที่เหลือจริง */const adj=Math.round(carry[k]-sys[k]);sys[k]+=adj;if(adj)moves.push({id:id(),created_at:new Date(+open-60*60e3).toISOString(),cut:k,grams:adj,kind:'count',note:'นับจริง (ทดลอง)'})})}let cash=0,t=+open+20*60e3;
     const used={neck:0,belly:0,liver:0};
     for(let i=1;i<=n;i++){t+=ri(2,9)*60e3;const lines=[],nl=rnd()<0.12?2:1;
