@@ -167,3 +167,9 @@ drop policy if exists "items update" on public.items;
 create policy "items insert" on public.items for insert to authenticated with check (public.is_owner());
 create policy "items update" on public.items for update to authenticated using (public.is_owner()) with check (public.is_owner());
 
+-- ป้าย demo: แถวข้อมูลทดลองที่ใส่ลงฐานข้อมูลจริง (ลบได้ด้วย supabase-remove-demo.sql)
+alter table public.days        add column if not exists demo boolean not null default false;
+alter table public.orders      add column if not exists demo boolean not null default false;
+alter table public.paid_outs   add column if not exists demo boolean not null default false;
+alter table public.stock_moves add column if not exists demo boolean not null default false;
+alter table public.items       add column if not exists demo boolean not null default false;
