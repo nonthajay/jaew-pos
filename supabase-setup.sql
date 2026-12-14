@@ -101,7 +101,7 @@ create table if not exists public.stock_moves (
   created_at timestamptz not null default now(),
   cut text not null check (cut in ('neck','belly','liver')),
   grams integer not null,
-  kind text not null check (kind in ('in','count')),
+  kind text not null check (kind in ('in','out','count')),
   note text
 );
 alter table public.stock_moves add column if not exists cost_baht numeric(10,2);

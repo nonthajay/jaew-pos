@@ -54,6 +54,7 @@ h2{font-size:15px;font-weight:600;margin:0}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--surface);border-top:1px solid var(--line);padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);z-index:6}
 nav.tabs button{flex:1;border:0;border-radius:0;background:transparent;min-height:64px;font-size:13px;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 nav.tabs button[aria-current="page"]{color:var(--chili);font-weight:600}
+nav.tabs button[disabled]{opacity:.35;cursor:not-allowed}
 nav.tabs .badge{font-family:var(--f-num);font-size:18px;line-height:1}
 .scrim{position:fixed;inset:0;background:var(--scrim);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--surface);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));max-height:92vh;overflow-y:auto}
@@ -163,7 +164,10 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px;padding-block:6
     </div>
   </section>
 
-  <!-- สรุป -->
+  <!-- สต็อก: รับเข้า / ส่งออก ระหว่างวัน -->
+  <section id="v-stock" class="stack" hidden><div id="stockBody" class="stack"></div></section>
+
+  <!-- ปิดร้าน -->
   <section id="v-sum" class="stack" hidden>
     <div id="sumBody" class="stack"></div>
     <div class="card stack" id="billsCard"><div class="row between"><h2>บิลวันนี้</h2><span class="small muted" id="billCount"></span></div><div id="queueList" class="stack"></div></div>
@@ -194,7 +198,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px;padding-block:6
 
 <nav class="tabs" aria-label="เมนูหลัก">
   <button data-v="sell" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 11h18a9 9 0 0 1-18 0zM8 7c0-1.5 1-2 1-3.5M12 7c0-1.5 1-2 1-3.5M16 7c0-1.5 1-2 1-3.5"/></svg>ขาย</button>
-  <button data-v="sum"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>สรุป</button>
+  <button data-v="stock"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/></svg>สต็อก</button>
+  <button data-v="sum"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>ปิดร้าน</button>
   <button data-v="set"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>ตั้งค่า</button>
 </nav>
 
@@ -258,7 +263,7 @@ async function flushDay(d){
   const ps=(d.paidOuts||[]).filter(p=>!p._s);
   if(ps.length){const {error}=await SB.from('paid_outs').upsert(ps.map(p=>poRow(d,p)));if(error)throw error;ps.forEach(p=>p._s=true)}
   const ts=(d.transfers||[]).filter(x=>!x._s);
-  if(ts.length){const {error}=await SB.from('stock_moves').upsert(ts.map(x=>({id:x.id,created_at:iso(x.t),cut:x.cut,grams:x.grams,kind:'in',note:'พนักงานรับ',cost_baht:x.cost??null})),{onConflict:'id',ignoreDuplicates:true});if(error)throw error;ts.forEach(x=>x._s=true)}}
+  if(ts.length){const {error}=await SB.from('stock_moves').upsert(ts.map(x=>({id:x.id,created_at:iso(x.t),cut:x.cut,grams:x.grams,kind:x.kind==='out'?'out':'in',note:x.kind==='out'?'ส่งออก: '+(x.reason||''):'พนักงานรับ',cost_baht:x.kind==='out'?null:(x.cost??null)})),{onConflict:'id',ignoreDuplicates:true});if(error)throw error;ts.forEach(x=>x._s=true)}}
 async function flush(){
   if(DEMO){if(session){const mark=d=>{if(d.sample)return;d._s=true;d.orders.forEach(o=>o._s=true);(d.paidOuts||[]).forEach(x=>x._s=true);(d.transfers||[]).forEach(x=>x._s=true)};ARCH.forEach(mark);mark(D);ARCH=[];saveLocal()}renderSync();return}
   if(!SB||!session||syncing||!navigator.onLine){renderSync();return}
@@ -336,14 +341,19 @@ const waiting=()=>D.orders.filter(o=>o.status==='waiting');
 const hhmm=t=>new Date(t).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
 
 /* ---------- views ---------- */
-function show(v){view=v;['sell','sum','set'].forEach(k=>document.getElementById('v-'+k).hidden=k!==v);
+const dayOn=()=>D.open&&!D.closed;
+/* ต้องเริ่มวัน (ใส่เงินทอน) ก่อนเสมอ แท็บสต็อกและปิดร้านใช้ไม่ได้จนกว่าจะเริ่มวัน */
+function show(v){if(!dayOn()&&(v==='stock'||v==='sum')){v='sell';toast('กดเริ่มวันและใส่เงินทอนก่อน')}view=v;['sell','stock','sum','set'].forEach(k=>document.getElementById('v-'+k).hidden=k!==v);
   document.querySelectorAll('nav.tabs button').forEach(b=>{if(b.dataset.v===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   render();window.scrollTo(0,0)}
 function render(){renderSync();
   document.getElementById('menuPrice').textContent=S.price;
   const pill=document.getElementById('dayPill');
   if(D.open&&!D.closed){pill.textContent='เปิดร้าน';pill.className='pill ok'}else{pill.textContent='ปิดร้าน';pill.className='pill'}
+  document.querySelectorAll('nav.tabs button').forEach(b=>{const lock=!dayOn()&&(b.dataset.v==='stock'||b.dataset.v==='sum');b.disabled=lock;b.title=lock?'เริ่มวันก่อน':''});
+  if(!dayOn()&&(view==='stock'||view==='sum')){view='sell';['sell','stock','sum','set'].forEach(k=>document.getElementById('v-'+k).hidden=k!=='sell')}
   renderCart();
+  if(view==='stock')renderStock();
   if(view==='sum'){renderSum();renderQueue()}if(view==='set')fillSet();
 }
 function ageChip(o){const m=Math.floor((Date.now()-o.t)/60e3);return `<span class="age ${m>=10?'b':m>=5?'w':''}">${m<1?'เพิ่งสั่ง':'รอ '+m+' นาที'}</span>`}
@@ -450,17 +460,17 @@ const gNum=id=>{const v=document.getElementById(id).value;return v===''?null:Mat
 let startStep=1,startFloat=null;
 const stepsHtml=n=>`<div class="steps"><span class="${n===1?'on':'done'}">1 เงินทอน</span><span class="${n===2?'on':''}">2 รับของเข้า</span></div>`;
 const kgText=g=>(g/1000).toLocaleString('th-TH',{maximumFractionDigits:2});
-function recvFormHtml(pfx){return `<div class="rlist" id="${pfx}-list"><div class="rhead"><span>รายการ</span><span>น้ำหนักที่รับ</span></div>
-  ${MEATS.map(([k,n])=>`<div class="rrow"><span class="rn">หมู${n}</span><div class="rstep"><button type="button" data-kg="${pfx}-${k}" data-d="-0.5" aria-label="ลด${n} 0.5 กก.">−</button><input id="${pfx}-${k}" type="number" inputmode="decimal" step="0.1" min="0" placeholder="–" aria-label="${n} กิโลกรัม"><button type="button" data-kg="${pfx}-${k}" data-d="0.5" aria-label="เพิ่ม${n} 0.5 กก.">+</button></div><span class="ru">กก.</span></div><div class="rrow" style="border-top:0;padding-top:0"><span class="rn small muted" style="font-weight:400;font-size:14px">ราคาที่จ่าย</span><div class="rstep"><input id="${pfx}-${k}-b" type="number" inputmode="decimal" step="1" min="0" placeholder="ถ้ารู้" aria-label="ราคาที่จ่ายค่า${n} บาท" style="width:116px;font-size:17px"></div><span class="ru">บาท</span></div>`).join('')}
+function recvFormHtml(pfx,noPrice){return `<div class="rlist" id="${pfx}-list"><div class="rhead"><span>รายการ</span><span>${noPrice?'น้ำหนักที่ส่งออก':'น้ำหนักที่รับ'}</span></div>
+  ${MEATS.map(([k,n])=>`<div class="rrow"><span class="rn">หมู${n}</span><div class="rstep"><button type="button" data-kg="${pfx}-${k}" data-d="-0.5" aria-label="ลด${n} 0.5 กก.">−</button><input id="${pfx}-${k}" type="number" inputmode="decimal" step="0.1" min="0" placeholder="–" aria-label="${n} กิโลกรัม"><button type="button" data-kg="${pfx}-${k}" data-d="0.5" aria-label="เพิ่ม${n} 0.5 กก.">+</button></div><span class="ru">กก.</span></div>${noPrice?'':`<div class="rrow" style="border-top:0;padding-top:0"><span class="rn small muted" style="font-weight:400;font-size:14px">ราคาที่จ่าย</span><div class="rstep"><input id="${pfx}-${k}-b" type="number" inputmode="decimal" step="1" min="0" placeholder="ถ้ารู้" aria-label="ราคาที่จ่ายค่า${n} บาท" style="width:116px;font-size:17px"></div><span class="ru">บาท</span></div>`}`).join('')}
   <div class="rtotal"><span>รวม</span><span class="num" id="${pfx}-tot">0 กก.</span></div></div>
-  <p class="small muted" style="margin:0">ราคาที่จ่ายดูจากใบเสร็จหรือที่จ่ายจริง ถ้าไม่รู้ปล่อยว่างได้ เจ้าของใช้คิดต้นทุนจริงและยื่นภาษี</p>
+  ${noPrice?'':'<p class="small muted" style="margin:0">ราคาที่จ่ายดูจากใบเสร็จหรือที่จ่ายจริง ถ้าไม่รู้ปล่อยว่างได้ เจ้าของใช้คิดต้นทุนจริงและยื่นภาษี</p>'}
   <p class="small" id="${pfx}Err" style="color:var(--chili);margin:0" aria-live="polite"></p>`}
 function recvTotal(pfx){const t=document.getElementById(pfx+'-tot');if(!t)return;const g=MEATS.reduce((a,[k])=>a+Math.max(0,Number(document.getElementById(pfx+'-'+k).value)||0),0);
   const b=MEATS.reduce((a,[k])=>{const el=document.getElementById(pfx+'-'+k+'-b');return a+Math.max(0,Number(el&&el.value)||0)},0);t.textContent=g.toLocaleString('th-TH',{maximumFractionDigits:2})+' กก.'+(b?' · '+baht(b)+' บาท':'')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-kg]');if(!b)return;const inp=document.getElementById(b.dataset.kg);
   const v=Math.max(0,Math.round(((Number(inp.value)||0)+Number(b.dataset.d))*10)/10);inp.value=v?v:'';const pfx=b.dataset.kg.split('-')[0];inp.dispatchEvent(new Event('input',{bubbles:true}));
   const er=document.getElementById(pfx+'Err');if(er)er.textContent=''});
-document.addEventListener('input',e=>{const id=e.target.id||'';if(/^(st|rs)-(neck|belly|liver)(-b)?$/.test(id))recvTotal(id.split('-')[0]);else if(/^cd-\d+$/.test(id))cashTotal()});
+document.addEventListener('input',e=>{const id=e.target.id||'';if(/^(st|rs|os)-(neck|belly|liver)(-b)?$/.test(id))recvTotal(id.split('-')[0]);else if(/^cd-\d+$/.test(id))cashTotal()});
 const DEN=[[1000,'แบงก์'],[500,'แบงก์'],[100,'แบงก์'],[50,'แบงก์'],[20,'แบงก์'],[10,'เหรียญ'],[5,'เหรียญ'],[2,'เหรียญ'],[1,'เหรียญ']];
 function cashCount(){let t=0,any=false;DEN.forEach(([v])=>{const el=document.getElementById('cd-'+v);if(!el)return;if(el.value!=='')any=true;const q=Math.max(0,Math.floor(Number(el.value)||0));t+=q*v;
   const r=document.getElementById('cv-'+v);if(r)r.textContent=q?baht(q*v):''});return{t,any}}
@@ -478,6 +488,17 @@ function readRecv(pfx){const err=document.getElementById(pfx+'Err'),rows=[];
   return rows}
 function recvSummary(){const t=D.transfers||[];if(!t.length)return '';const g={};t.forEach(x=>g[x.cut]=(g[x.cut]||0)+x.grams);
   return MEATS.filter(([k])=>g[k]).map(([k,n])=>n+' '+kgText(g[k])).join(' · ')+' กก.'}
+const OUT_REASONS=['ส่งคืนร้าน/ซัพพลายเออร์','ย้ายไปใช้ที่อื่น','ของเสีย ทิ้ง','อื่น ๆ'];
+function renderStock(){const el=document.getElementById('stockBody'),t=D.transfers||[],net={};MEATS.forEach(([k])=>net[k]=0);
+  t.forEach(x=>net[x.cut]+=(x.kind==='out'?-1:1)*x.grams);
+  el.innerHTML=`<div class="grid2"><button class="primary" data-act="recvSheet" style="min-height:64px;font-size:17px">+ รับเข้า</button><button data-act="outSheet" style="min-height:64px;font-size:17px;font-weight:600">− ส่งออก</button></div>
+  <div class="card stack"><h2>วันนี้สุทธิ</h2><div class="grid3">${MEATS.map(([k,n])=>`<div class="metric" style="padding:8px"><span class="small muted">${n}</span><span class="num" style="font-size:20px">${kgText(net[k])}</span><span class="small muted">กก.</span></div>`).join('')}</div></div>
+  <div class="card stack"><h2>รายการวันนี้</h2>${t.length?t.slice().reverse().map(x=>`<div class="row between small" style="border-top:1px solid var(--line);padding-top:6px"><span>${hhmm(x.t)} · ${x.kind==='out'?'<b style="color:var(--chili)">ส่งออก</b>':'<b style="color:var(--herb)">รับเข้า</b>'} หมู${NAME[x.cut]}${x.kind==='out'&&x.reason?' · '+x.reason:''}</span><span class="num">${x.kind==='out'?'−':'+'}${kgText(x.grams)} กก.${x.cost!=null?' · '+baht(x.cost)+' บาท':''}</span></div>`).join(''):'<p class="small muted" style="margin:0">ยังไม่มีรายการ</p>'}</div>
+  <p class="small muted" style="margin:0">รับเข้าและส่งออกใส่ได้ตลอดวันจนกว่าจะปิดร้าน หมูที่เหลือตอนเลิกขายให้ชั่งในแท็บปิดร้าน</p>`}
+function outSheet(){openSheet(`<div class="stack"><div class="row between"><h2 style="font-size:18px">ส่งออก</h2><button class="x" data-act="close">ปิด</button></div>
+  <p class="small muted" style="margin:0">ของที่เอาออกจากร้านระหว่างวัน ไม่ใช่ของที่ขาย</p>
+  ${recvFormHtml('os',true)}<label class="f">เหตุผล<select id="osReason"><option value="">เลือกเหตุผล</option>${OUT_REASONS.map(r=>`<option>${r}</option>`).join('')}</select></label>
+  <button class="primary" data-act="outSave" style="min-height:56px;font-size:17px">บันทึกส่งออก</button></div>`,'ส่งออก')}
 function recvSheet(){openSheet(`<div class="stack"><div class="row between"><h2 style="font-size:18px">รับของเข้า</h2><button class="x" data-act="close">ปิด</button></div>
   <p class="small muted" style="margin:0">ชั่งของที่ได้รับเพิ่ม แล้วใส่น้ำหนักทีละรายการ</p>
   ${recvFormHtml('rs')}<button class="primary" data-act="recvSave" style="min-height:56px;font-size:17px">บันทึกรับของ</button></div>`,'รับของเข้า');
@@ -495,11 +516,11 @@ function renderStart(){const box=document.getElementById('startDay'),main=docume
     <button class="primary" data-act="recvStart" style="min-height:60px;font-size:18px">บันทึก แล้วเริ่มขาย</button>
     <button data-act="recvSkip">วันนี้ไม่ได้รับของ</button>
     <button class="ghost x" data-act="backFloat" style="align-self:center">‹ กลับไปแก้เงินทอน (${baht(startFloat)} บาท)</button></div>`;return}
-  box.innerHTML=`<div class="card stack">${stepsHtml(1)}<h2 style="font-size:20px">เงินทอนตั้งต้น</h2>
+  box.innerHTML=`<div class="card stack"><h2 style="font-size:20px">เริ่มวันขาย</h2><p class="muted" style="margin:0">ใส่เงินทอนในกระเป๋าก่อน แล้วจึงขายได้</p>
     <label class="f">เงินทอนในกระเป๋า (บาท ไม่เกิน 2,000)<input id="floatIn" type="number" inputmode="numeric" min="0" max="2000" placeholder="เช่น 500" value="${startFloat==null?'':startFloat}"></label>
     <div class="grid4">${[0,500,1000,2000].map(v=>`<button class="cash" data-act="setFloat" data-v="${v}">${baht(v)}</button>`).join('')}</div>
     <p class="small" id="floatErr" style="color:var(--chili);margin:0" aria-live="polite"></p>
-    <button class="primary" data-act="openDay" style="min-height:56px;font-size:18px">ถัดไป</button></div>`}
+    <button class="primary" data-act="openDay" style="min-height:56px;font-size:18px">เริ่มวัน</button></div>`}
 
 /* ---------- summary ---------- */
 function stats(){const ok=D.orders.filter(o=>o.status!=='void');const qtyOf=os=>os.reduce((a,o)=>a+o.lines.reduce((b,l)=>b+l.qty,0),0);const free=qtyOf(ok.filter(o=>o.pay==='free')),bowls=qtyOf(ok)-free;
@@ -516,28 +537,41 @@ function keepInputs(el,fn){const vals={},open=[];el.querySelectorAll('input[id],
   if(poVals.some(r=>r[0]||r[1])){const box=document.getElementById('poRows');if(box){box.innerHTML=poVals.map(()=>poRowHtml()).join('');box.querySelectorAll('.porow').forEach((r,i)=>{r.querySelector('.poNote').value=poVals[i][0];r.querySelector('.poAmt').value=poVals[i][1]})}}
   const ds=el.querySelectorAll('details');open.forEach(i=>{if(ds[i])ds[i].open=true});Object.keys(hid).forEach(id=>{const d=document.getElementById(id);if(d)d.hidden=false});
   if(act){const a=document.getElementById(act);if(a)a.focus()}}
-function renderSum(){keepInputs(document.getElementById('sumBody'),renderSum0);cashTotal()}
+function renderSum(){keepInputs(document.getElementById('sumBody'),renderSum0);fillClose();cashTotal()}
 function renderSum0(){const el=document.getElementById('sumBody');document.getElementById('billsCard').hidden=!D.open;
   if(!D.open){el.innerHTML='<div class="card muted">ยังไม่ได้เริ่มวันขาย เริ่มได้ที่หน้าขาย</div>';return}
   const s=stats();
   el.innerHTML=`<div class="grid2">
     <div class="metric"><span class="small muted">ขายแล้ว</span><span class="num">${s.bowls} ชาม</span>${s.free?`<span class="small muted">+ ฟรี ${s.free} ชาม</span>`:''}</div>
     <div class="metric"><span class="small muted">บิล</span><span class="num">${D.orders.filter(o=>o.status!=='void'&&o.pay!=='free').length} บิล</span></div></div>
-  <div class="card stack"><div class="row between"><h2>รับของเข้า</h2>${D.closed?'':'<button class="x" data-act="recvSheet">+ รับของ</button>'}</div>
-    ${(D.transfers||[]).length?`<div class="small muted">${D.transfers.map(x=>hhmm(x.t)+' หมู'+NAME[x.cut]+' '+kgText(x.grams)+' กก.'+(x.cost!=null?' · '+baht(x.cost)+' บาท':'')).join('<br>')}</div>`:'<p class="small muted" style="margin:0">วันนี้ไม่ได้รับของ</p>'}</div>
   <div class="card stack"><div class="row between"><h2>ค่าใช้จ่ายวันนี้</h2><span class="num">${baht(s.paid)} บาท</span></div>
     ${D.paidOuts.length?`<div class="small muted">${D.paidOuts.map(p=>hhmm(p.t)+' '+p.note+' '+baht(p.amt)+' บาท').join('<br>')}</div>`:'<p class="small muted" style="margin:0">ยังไม่มีค่าใช้จ่าย</p>'}
     ${D.closed?'':`<details><summary>+ บันทึกค่าใช้จ่าย (เช่น ค่าน้ำแข็ง ค่าถุง)</summary><div class="stack" style="margin-top:6px"><div id="poRows" class="stack" style="gap:6px">${poRowHtml()}</div><button class="x ghost" data-act="addPORow" style="align-self:flex-start">+ เพิ่มอีกรายการ</button><p class="small" id="poErr" style="color:var(--chili);margin:0"></p><button data-act="addPO">บันทึกค่าใช้จ่าย</button></div></details>`}</div>
-  <div class="card stack" id="closeCard"><div class="row between"><h2>ปิดร้าน</h2>${!D.closed&&closeOpen?'<button class="x" data-act="closeFold">ยกเลิก</button>':''}</div>${D.closed?closedHtml():!closeOpen?`
-    ${waiting().length?`<p class="note" style="margin:0">ยังมี ${waiting().length} คิวที่ยังไม่ได้กดส่งแล้ว</p>`:''}
-    <p class="small muted" style="margin:0">ทำตอนเลิกขาย นับเงินสดทั้งหมด แล้วชั่งหมูที่เหลือ</p>
-    <button data-act="closeUnfold" style="min-height:56px;font-size:17px;font-weight:600;border:2px solid var(--chili);color:var(--chili);background:transparent">นับเงินและปิดร้าน</button>`:`
-    ${waiting().length?`<p class="note" style="margin:0">ยังมี ${waiting().length} คิวที่ยังไม่ได้กดส่งแล้ว</p>`:''}
-    ${cashFormHtml()}
-    <div class="rlist"><div class="rhead"><span>หมูเหลือ (ถ้าชั่ง)</span><span>น้ำหนัก</span></div>
+  <div class="card stack" id="closeCard">${closeCardHtml(s)}</div>`}
+/* ปิดร้าน 3 ขั้น: 1 นับของเหลือ → 2 นับเงิน → 3 สรุปวัน → จบวัน (ไม่แสดงเงินที่ควรมีจนกว่าจะจบวัน) */
+const cSteps=n=>`<div class="steps">${['1 นับของเหลือ','2 นับเงิน','3 สรุปวัน'].map((t,i)=>`<span class="${i+1===n?'on':i+1<n?'done':''}">${t}</span>`).join('')}</div>`;
+function closeCardHtml(s){const wq=waiting().length?`<p class="note" style="margin:0">ยังมี ${waiting().length} คิวที่ยังไม่ได้กดส่งแล้ว</p>`:'';
+  if(D.closed)return '<h2>ปิดร้าน</h2>'+closedHtml();
+  if(!closeOpen)return `<h2>ปิดร้าน</h2>${wq}<p class="small muted" style="margin:0">ทำตอนเลิกขาย: ชั่งของที่เหลือ นับเงินสด ดูสรุป แล้วกดจบวัน</p>
+    <button data-act="closeUnfold" style="min-height:56px;font-size:17px;font-weight:600;border:2px solid var(--chili);color:var(--chili);background:transparent">เริ่มปิดร้าน</button>`;
+  const head=n=>`<div class="row between"><h2>ปิดร้าน</h2><button class="x" data-act="closeFold">ยกเลิก</button></div>${cSteps(n)}`;
+  if(closeOpen==='meat')return head(1)+`${wq}<p class="small muted" style="margin:0">ชั่งหมูที่เหลือทุกอย่าง ไม่เหลือให้ใส่ 0</p>
+    <div class="rlist"><div class="rhead"><span>ของเหลือ</span><span>น้ำหนัก</span></div>
     ${MEATS.map(([k,n])=>`<div class="rrow"><span class="rn">หมู${n}</span><div class="rstep"><input id="ml-${k}" type="number" inputmode="numeric" min="0" placeholder="–" aria-label="${n}เหลือ กรัม"></div><span class="ru" style="width:34px">กรัม</span></div>`).join('')}</div>
-    <p class="small" id="countErr" style="color:var(--chili);margin:0"></p>
-    <button class="primary" data-act="closeDay" style="min-height:52px">ปิดร้าน</button>`}</div>`}
+    <p class="small" id="countErr" style="color:var(--chili);margin:0"></p><button class="primary" data-act="closeMeatNext" style="min-height:56px;font-size:17px">ถัดไป: นับเงิน</button>`;
+  if(closeOpen==='cash')return head(2)+`${cashFormHtml()}<p class="small" id="countErr" style="color:var(--chili);margin:0"></p>
+    <div class="grid2"><button data-act="closeBack" data-to="meat">‹ ย้อนกลับ</button><button class="primary" data-act="closeCashNext">ถัดไป: สรุปวัน</button></div>`;
+  const pc=pendingClose||{},t=D.transfers||[],io=(k,kind)=>t.filter(x=>x.cut===k&&(x.kind==='out')===(kind==='out')).reduce((a,x)=>a+x.grams,0);
+  return head(3)+`${wq}<table><tr><td>ชามที่ขาย</td><td class="r num">${s.bowls} ชาม</td></tr>${s.free?`<tr><td>ชามฟรี</td><td class="r num">${s.free} ชาม</td></tr>`:''}
+    <tr><td>บิล</td><td class="r num">${D.orders.filter(o=>o.status!=='void'&&o.pay!=='free').length} บิล</td></tr>${s.voids.length?`<tr><td>บิลยกเลิก</td><td class="r num">${s.voids.length} บิล</td></tr>`:''}
+    <tr><td>ค่าใช้จ่ายวันนี้</td><td class="r num">${baht(s.paid)} บาท</td></tr><tr><th>เงินสดที่นับได้</th><th class="r num" style="font-size:20px">${baht(pc.counted||0)} บาท</th></tr></table>
+    <table><tr><th>หมู</th><th class="r">รับเข้า (กก.)</th><th class="r">ส่งออก (กก.)</th><th class="r">เหลือ (กรัม)</th></tr>
+    ${MEATS.map(([k,n])=>`<tr><td>${n}</td><td class="r num">${kgText(io(k,'in'))}</td><td class="r num">${kgText(io(k,'out'))}</td><td class="r num">${baht((pc.meatLeft||{})[k]||0)}</td></tr>`).join('')}</table>
+    <p class="small muted" style="margin:0">ตรวจให้ถูกก่อน จบวันแล้วแก้ไม่ได้ ระบบจะบอกว่าเงินตรง เกิน หรือขาด หลังกดจบวัน</p>
+    <div class="grid2"><button data-act="closeBack" data-to="cash">‹ ย้อนกลับ</button><button class="primary" data-act="endDay" style="min-height:56px;font-size:17px">จบวัน</button></div>`}
+/* ค่าที่กรอกไว้แล้วกลับมาเมื่อย้อนขั้น */
+function fillClose(){const pc=pendingClose;if(!pc)return;if(closeOpen==='meat'&&pc.meatLeft)MEATS.forEach(([k])=>{const i=document.getElementById('ml-'+k);if(i&&i.value===''&&pc.meatLeft[k]!=null)i.value=pc.meatLeft[k]});
+  if(closeOpen==='cash'&&pc.den)Object.entries(pc.den).forEach(([v,q])=>{const i=document.getElementById('cd-'+v);if(i&&i.value==='')i.value=q})}
 function closedHtml(){const c=D.closed,abs=Math.abs(c.diff);const cls=abs<=20?'diff-ok':'diff-bad';
   return `<div class="row between"><span>นับได้</span><span class="num">${baht(c.counted)}</span></div><div class="row between"><span>ควรมี</span><span class="num">${baht(c.expected)}</span></div>
   <div class="row between"><b>${c.diff===0?'ตรงพอดี':c.diff>0?'เงินเกิน':'เงินขาด'}</b><span class="num ${cls}" style="font-size:26px">${c.diff>0?'+':''}${baht(c.diff)}</span></div>
@@ -602,7 +636,9 @@ sheet.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retu
   else if(d.act==='doLogout'){closeSheet();if(DEMO){session=null;try{localStorage.removeItem(DEMO_KEY)}catch(x){}renderSync();updateGate();return}SB.auth.signOut().finally(()=>{session=null;renderSync();updateGate()})}
   else if(d.act==='freeAsk')freeSheet();
   else if(d.act==='recvSkipYes'){closeSheet();openDayNow([])}
-  else if(d.act==='recvSave'){const rows=readRecv('rs');if(!rows)return;D.transfers=(D.transfers||[]).concat(rows);save();closeSheet();render();buzz();toast('บันทึกรับของแล้ว')}
+  else if(d.act==='outSave'){const rows=readRecv('os');if(!rows)return;const r=document.getElementById('osReason').value;if(!r){document.getElementById('osErr').textContent='เลือกเหตุผลก่อน';return}
+    rows.forEach(x=>{x.kind='out';x.reason=r;x.cost=null});D.transfers=(D.transfers||[]).concat(rows);save();closeSheet();render();buzz();toast('บันทึกส่งออกแล้ว')}
+  else if(d.act==='recvSave'){const rows=readRecv('rs');if(!rows)return;rows.forEach(x=>x.kind='in');D.transfers=(D.transfers||[]).concat(rows);save();closeSheet();render();buzz();toast('บันทึกรับของแล้ว')}
   else if(d.act==='backOpt')drawOpt();
   else if(d.act==='freeYes'){const line={opt:cur,qty:cur.qty,g:grams(cur),price:0};D.orders.push({id:newId(),q:D.nextQ++,card:null,t:Date.now(),lines:[line],total:0,pay:'free',received:0,status:'served',servedAt:Date.now(),note:d.note,_s:false});save();closeSheet();render();buzz();toast('บันทึกชามฟรีแล้ว')}
   else if(d.act==='goSum'){closeSheet();show('sell')}
@@ -619,18 +655,28 @@ document.getElementById('startDay').addEventListener('click',e=>{const b=e.targe
   if(a==='setFloat'){document.getElementById('floatIn').value=b.dataset.v;document.getElementById('floatErr').textContent=''}
   else if(a==='openDay'){const fi=document.getElementById('floatIn');if(fi.value===''||!(Number(fi.value)>=0)){document.getElementById('floatErr').textContent='ใส่เงินทอนก่อน ถ้าไม่มีให้กด 0';return}
     if(Number(fi.value)>2000){document.getElementById('floatErr').textContent='เงินทอนต้องไม่เกิน 2,000 บาท';return}
-    startFloat=Math.round(Number(fi.value));startStep=2;render()}
+    startFloat=Math.round(Number(fi.value));openDayNow([]);toast('เริ่มวันแล้ว ขายได้เลย')}
   else if(a==='backFloat'){startStep=1;render()}
   else if(a==='recvStart'){const rows=readRecv('st');if(rows)openDayNow(rows)}
   else if(a==='recvSkip'){openSheet(`<div class="stack"><h2 style="font-size:18px">วันนี้ไม่ได้รับของเลย?</h2>
     <p class="muted" style="margin:0">ขายจากหมูที่เหลือจากรอบก่อน ถ้าได้รับของทีหลัง กด "+ รับของ" ที่หน้าขายได้</p>
     <button class="primary" data-act="recvSkipYes" style="min-height:52px">ใช่ ไม่ได้รับของ เริ่มขาย</button><button data-act="close">กลับไปใส่น้ำหนัก</button></div>`,'ไม่ได้รับของ')}
   else if(a==='newDay'){if(pendingOf(D))ARCH.push(D);D=blankDay();save();render()}});
+document.getElementById('v-stock').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!dayOn())return;if(b.dataset.act==='recvSheet')recvSheet();else if(b.dataset.act==='outSheet')outSheet()});
 document.getElementById('v-sum').addEventListener('click',e=>{const a=e.target.dataset.act;if(!a)return;
   if(a==='openDay'){}
   else if(a==='recvSheet')recvSheet();
-  else if(a==='closeUnfold'){closeOpen=true;render();const c=document.getElementById('closeCard');if(c)c.scrollIntoView({block:'start'})}
-  else if(a==='closeFold'){closeOpen=false;render()}
+  else if(a==='closeUnfold'){closeOpen='meat';render();const c=document.getElementById('closeCard');if(c)c.scrollIntoView({block:'start'})}
+  else if(a==='closeFold'){closeOpen=false;pendingClose=null;render()}
+  else if(a==='closeBack'){if(closeOpen==='cash'){const den={};DEN.forEach(([v])=>{const el=document.getElementById('cd-'+v);if(el&&el.value!=='')den[v]=el.value});pendingClose=Object.assign(pendingClose||{},{den})}closeOpen=e.target.dataset.to;render()}
+  else if(a==='closeMeatNext'){const ml={};let miss=false;MEATS.forEach(([k])=>{const v=gNum('ml-'+k);if(v==null)miss=true;ml[k]=v});
+    if(miss){document.getElementById('countErr').textContent='ใส่น้ำหนักให้ครบทุกช่อง ไม่เหลือให้ใส่ 0';return}
+    if(MEATS.some(([k])=>ml[k]>20000)){document.getElementById('countErr').textContent='เกิน 20,000 กรัม ตรวจตัวเลขอีกครั้ง';return}
+    pendingClose=Object.assign(pendingClose||{},{meatLeft:ml});closeOpen='cash';render();window.scrollTo(0,document.getElementById('closeCard').offsetTop-8)}
+  else if(a==='closeCashNext'){const cc=cashCount();if(!cc.any){document.getElementById('countErr').textContent='นับเงินแล้วใส่จำนวนแบงก์และเหรียญก่อน ไม่มีให้ใส่ 0';return}
+    const den={};DEN.forEach(([v])=>{const el=document.getElementById('cd-'+v);if(el&&el.value!=='')den[v]=el.value});
+    pendingClose=Object.assign(pendingClose||{},{counted:cc.t,den});closeOpen='sum';render();window.scrollTo(0,document.getElementById('closeCard').offsetTop-8)}
+  else if(a==='endDay'){if(!pendingClose||pendingClose.counted==null||!pendingClose.meatLeft){closeOpen='meat';render();return}doClose()}
   else if(a==='addPORow'){document.getElementById('poRows').insertAdjacentHTML('beforeend',poRowHtml());const ns=document.querySelectorAll('.poNote');ns[ns.length-1].focus()}
   else if(a==='addPO'){const items=[];let bad=false;
     document.querySelectorAll('.porow').forEach(r=>{const note=r.querySelector('.poNote').value.trim(),raw=r.querySelector('.poAmt').value,amt=Number(raw);
