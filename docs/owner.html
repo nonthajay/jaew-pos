@@ -107,7 +107,7 @@ nav.tabs button[aria-current="page"]{color:var(--chili);font-weight:600}
   .scrim{align-items:center;padding:24px}
   .sheet{max-width:560px;border-radius:18px;padding:22px}
 }
-@media print{@page{size:A4;margin:12mm}
+@media print{@page{size:A4;margin:14mm 12mm 16mm 20mm}
   body{padding:0!important;background:#fff!important}
   body>*:not(#rpt){display:none!important}
   .rpt{position:static;overflow:visible}.rpt-bar{display:none!important}.rpt-doc{padding:0;max-width:none}
@@ -597,7 +597,10 @@ function reportMenu(){const pn=periodName(),st=periodStatus(DATA.C.rows),opt=(id
   ${opt('rmCb','เงินสดรับ-จ่าย','รับจากการขาย จ่ายซื้อวัตถุดิบและค่าใช้จ่าย เรียงตามเวลา ใช้ประกอบการยื่นภาษี')}
   ${opt('rmDict','คำอธิบายคอลัมน์','หัวคอลัมน์ในไฟล์เป็นภาษาอังกฤษ ไฟล์นี้บอกว่าแต่ละคอลัมน์คืออะไร')}</div>`);
   const go=(id,f)=>$(id).onclick=()=>{closeSheet();f()};go('rmPdf',openReport);go('rmRc',receiptsCsv);go('rmIt',itemsCsv);go('rmDs',dailyCsv);go('rmCb',cashBookCsv);go('rmDict',dictCsv)}
-function openReport(){if(!DATA)return;$('rptDoc').innerHTML=reportHtml();$('rpt').hidden=false;$('rpt').scrollTop=0}
+function openReport(){if(!DATA)return;$('rptDoc').innerHTML=reportHtml();
+  /* หัวท้ายกระดาษตอนพิมพ์: ชื่อรายงาน งวด และเลขหน้า ไว้เข้าแฟ้มแล้วหยิบแผ่นไหนก็รู้ว่าเป็นของอะไร */
+  {const pn=periodName(),st=periodStatus(DATA.C.rows),q=t=>'"'+t.replace(/"/g,'')+'"';let el=$('pageStyle');if(!el){el=document.createElement('style');el.id='pageStyle';document.head.appendChild(el)}
+   el.textContent=`@media print{@page{@bottom-left{content:${q((DEMO?'ทดลอง · ':'')+'แจ่วฮ้อน · รายงานผลการดำเนินงาน'+pn.kind+' '+pn.code+' · '+st.label)};font-size:8pt;color:#59625b}@bottom-right{content:"หน้า " counter(page) " / " counter(pages);font-size:8pt;color:#59625b}}}`}$('rpt').hidden=false;$('rpt').scrollTop=0}
 $('rptClose').onclick=()=>{$('rpt').hidden=true};
 $('rptPrint').onclick=()=>{const t=document.title,pn=periodName(),st=periodStatus(DATA.C.rows);document.title=(DEMO?'ทดลอง-':'')+'แจ่วฮ้อน-'+pn.kind+'-'+pn.code+(st.closed?'':'-เบื้องต้น');try{window.print()}catch(e){}setTimeout(()=>document.title=t,1000)};
 
@@ -649,14 +652,14 @@ function reportHtml(){const {rows,T}=DATA.C,PT=DATA.PC.T,PR=DATA.PC.rows,n=rows.
   <div class="rk rsec">${kpi.map(([k,v,d])=>`<div><span class="k">${k}</span><span class="v">${v}</span><span style="font-size:12px;color:${M}">${d}</span></div>`).join('')}</div>
   <div class="rsec"><h2>1. สิ่งที่เปลี่ยนแปลงเทียบงวดก่อน</h2><ul style="margin:6px 0 0;padding-left:20px;font-size:13.5px">${notes.map(x=>typeof x==='string'?`<li style="color:${M}">${x}</li>`:`<li><span style="color:${x.good?Gn:C}">●</span> ${x.t}</li>`).join('')}</ul>
     <p style="font-size:12px;color:${M};margin:6px 0 0">ระบบเขียนจากตัวเลข เจ้าของเติมสาเหตุก่อนปิดงวด · งวดก่อน = ${(()=>{const [f,t]=prevRange();return dlong(f)+' – '+dlong(t)})()}${hasPrev?' ('+PR.length+' วันขาย)':''}</p></div>
-  <div class="rsec"><h2>2. งบกำไรขาดทุน</h2><table><thead><tr><th>รายการ</th><th class="r">งวดนี้ (บาท)</th><th class="r">% ของรายได้</th><th class="r">งวดก่อน</th><th class="r">เปลี่ยนแปลง</th></tr></thead>
+  <div><h2>2. งบกำไรขาดทุน</h2><table><thead><tr><th>รายการ</th><th class="r">งวดนี้ (บาท)</th><th class="r">% ของรายได้</th><th class="r">งวดก่อน</th><th class="r">เปลี่ยนแปลง</th></tr></thead>
     <tr style="font-weight:600"><td colspan="5">รายได้</td></tr>${L('รายได้จากการขาย – เงินสด',A.cash,B.cash,{ind:1})}${L('รายได้จากการขาย – โอน/QR',A.qr,B.qr,{ind:1})}${L('รวมรายได้จากการขาย',A.rev,B.rev,{tot:1})}
     <tr style="font-weight:600"><td colspan="5">ต้นทุนขาย</td></tr>${L('ต้นทุนหมู',A.meat,B.meat,{ind:1,cost:1})}${L('วัตถุดิบอื่นและบรรจุภัณฑ์',A.other,B.other,{ind:1,cost:1})}${L('รวมต้นทุนขาย',A.cogs,B.cogs,{tot:1,cost:1})}
     ${L('กำไรขั้นต้น',A.gp,B.gp,{tot:1})}
     <tr style="font-weight:600"><td colspan="5">ต้นทุนในการจัดจำหน่าย</td></tr>${L('ค่าเช่าที่',A.rent,B.rent,{ind:1,cost:1})}${L('ค่าแรง',A.wage,B.wage,{ind:1,cost:1})}${L('ค่าใช้จ่ายเบ็ดเตล็ดหน้าร้าน',A.paid,B.paid,{ind:1,cost:1})}${L('รวมต้นทุนในการจัดจำหน่าย',A.selling,B.selling,{tot:1,cost:1})}
     ${L('ค่าใช้จ่ายในการบริหาร (ยังไม่ได้บันทึก)',0,0,{na:1})}
     <tr style="font-weight:700;border-top:2px solid #1b201c"><td>กำไร (ขาดทุน) สุทธิ</td><td class="r num" style="color:${A.np<0?C:Gn}">${baht(A.np)}</td><td class="r">${pct(A.np,A.rev)}</td><td class="r num" style="color:${M}">${hasPrev?baht(B.np):'–'}</td><td class="r">${chg(A.np,B.np)}</td></tr></table></div>
-  <div class="rsec"><h2>3. การใช้วัตถุดิบ: ใช้จริงเทียบตามสูตร</h2>${(()=>{const av=avt();if(!av)return '';const k3=g=>g==null?'–':(g/1000).toFixed(2),miss=av.reduce((x,a)=>x+a.missing,0),nmv=av.reduce((x,a)=>x+a.n,0);
+  <div><h2>3. การใช้วัตถุดิบ: ใช้จริงเทียบตามสูตร</h2>${(()=>{const av=avt();if(!av)return '';const k3=g=>g==null?'–':(g/1000).toFixed(2),miss=av.reduce((x,a)=>x+a.missing,0),nmv=av.reduce((x,a)=>x+a.n,0);
     const vc=v=>v==null?M:v>0.05?C:v>0.03?W:Gn;
     return `<div style="overflow-x:auto"><table style="min-width:560px"><thead><tr><th>วัตถุดิบ (กก.)</th><th class="r">ยกมา</th><th class="r">รับเข้าสุทธิ</th><th class="r">เหลือ</th><th class="r">ใช้จริง</th><th class="r">ตามสูตร</th><th class="r">ส่วนต่าง</th><th class="r">ต่อชาม (ก.)</th><th class="r">ราคาซื้อ/กก.</th></tr></thead>
     ${av.map(a=>`<tr><td>หมู${a.nm}</td><td class="r num">${a.bKnown?k3(a.b):'0*'}</td><td class="r num">${k3(a.rec)}</td><td class="r num">${k3(a.e)}</td><td class="r num">${k3(a.actual)}</td><td class="r num">${k3(a.theo)}</td>
@@ -676,7 +679,7 @@ function reportHtml(){const {rows,T}=DATA.C,PT=DATA.PC.T,PR=DATA.PC.rows,n=rows.
     <tr><td>วันขายที่ปิดร้านและนับเงินแล้ว</td><td class="r">${closed} / ${n} วัน</td></tr>
     <tr><td>เงินขาดรวม</td><td class="r num" style="color:${T.short?C:'inherit'}">${baht(T.short)}</td></tr><tr><td>เงินเกินรวม</td><td class="r num">${baht(T.over)}</td></tr>
     <tr><td>บิลยกเลิก</td><td class="r">${voids} บิล</td></tr><tr><td>ชามฟรี</td><td class="r">${T.free} ชาม</td></tr></table></div>
-  <div class="rsec"><h2>6. สรุปเงินสดรับ-จ่าย</h2>${(()=>{const cb=cashBook(),sum=f=>cb.filter(f).reduce((x,e)=>x+(e.rin||0)-(e.rout||0),0),out=f=>cb.filter(f).reduce((x,e)=>x+(e.rout||0),0);
+  <div><h2>6. สรุปเงินสดรับ-จ่าย</h2>${(()=>{const cb=cashBook(),sum=f=>cb.filter(f).reduce((x,e)=>x+(e.rin||0)-(e.rout||0),0),out=f=>cb.filter(f).reduce((x,e)=>x+(e.rout||0),0);
     const buy=out(e=>e.cat==='ซื้อวัตถุดิบ'),pet=out(e=>e.src==='paid_out'),est=out(e=>e.est),miss=cb.filter(e=>e.cat==='ซื้อวัตถุดิบ'&&e.rout==null).length,tin=A.cash+A.qr,tout=buy+pet+est;
     return `<table><tr><td>รับจากการขาย – เงินสด</td><td class="r num">${baht(A.cash)}</td></tr><tr><td>รับจากการขาย – โอน/QR</td><td class="r num">${baht(A.qr)}</td></tr>
     <tr style="font-weight:600;background:#eef1ed"><td>รวมรับ</td><td class="r num">${baht(tin)}</td></tr>
@@ -686,7 +689,8 @@ function reportHtml(){const {rows,T}=DATA.C,PT=DATA.PC.T,PR=DATA.PC.rows,n=rows.
     <p style="font-size:12px;color:${M};margin:6px 0 0">นับตามเงินที่รับและจ่ายจริงในงวด จึงต่างจากกำไรสุทธิที่คิดต้นทุนตามสูตร · รายการทีละบรรทัดอยู่ในไฟล์ เงินสดรับ-จ่าย</p>`})()}</div>
   <div>${detail}</div>
   <div style="font-size:11.5px;color:${M};border-top:1px solid #d9dfd8;padding-top:6px">หมายเหตุ: รายงานเพื่อการบริหาร จัดทำจากข้อมูลระบบขาย บันทึกตามวันขาย ไม่ได้ผ่านการตรวจสอบบัญชี และไม่ใช่งบการเงินสำหรับยื่นภาษี ·
-    ต้นทุนขายคิดตามสูตร: กรัมตามสูตรตัก × ราคาต่อกก. (สันคอ ${S.kg.neck} · สามชั้น ${S.kg.belly} · ตับ ${S.kg.liver} บาท) + วัตถุดิบอื่น ${S.other} บาท/ชาม รวมชามฟรี · ค่าเช่าที่และค่าแรงคิดต่อวันขายตามหน้าตั้งค่า · ยังไม่รวมค่าแก๊สและค่าเดินทาง · คำศัพท์และสูตรตามเอกสาร "มาตรฐานรายงานและข้อมูล แจ่วฮ้อน"</div>`}
+    ต้นทุนขายคิดตามสูตร: กรัมตามสูตรตัก × ราคาต่อกก. (สันคอ ${S.kg.neck} · สามชั้น ${S.kg.belly} · ตับ ${S.kg.liver} บาท) + วัตถุดิบอื่น ${S.other} บาท/ชาม รวมชามฟรี · ค่าเช่าที่และค่าแรงคิดต่อวันขายตามหน้าตั้งค่า · ยังไม่รวมค่าแก๊สและค่าเดินทาง · คำศัพท์และสูตรตามเอกสาร "มาตรฐานรายงานและข้อมูล แจ่วฮ้อน"</div>
+  <div class="rsec" style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:18px;font-size:13px">${['ผู้จัดทำ','ผู้ตรวจ / เจ้าของ'].map(t=>`<div><div style="border-bottom:1px solid #1b201c;height:34px"></div><div style="display:flex;justify-content:space-between;margin-top:4px"><span>${t}</span><span>วันที่ ........................</span></div></div>`).join('')}</div>`}
 
 /* ---------- โครง ---------- */
 function openSheet(html){$('sheet').innerHTML=html;$('scrim').hidden=false;$('sheet').querySelector('[data-close]').onclick=closeSheet}
